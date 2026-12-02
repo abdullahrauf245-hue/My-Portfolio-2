@@ -1,0 +1,20 @@
+{
+  "palettes": [
+    "white-link-blue"
+  ],
+  "types": [
+    "outfit"
+  ],
+  "dealt": [
+    "outfit",
+    "geist",
+    "bricolage"
+  ],
+  "moments": [
+    {
+      "id": "pinned-chapters",
+      "at": "2026-12-02T19:24:46.972Z",
+      "seed": "e015214b"
+    }
+  ]
+}
