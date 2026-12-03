@@ -1,10 +1,12 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Redirect, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useEffect, useState, createContext, useContext } from "react";
+import { useEffect, useState, createContext, useContext, type ComponentType } from "react";
 import Home from "@/pages/Home";
+import { AwardsPage, ExperiencePage, ProjectsPage, ToolsPage } from "@/pages/sections";
 import NotFound from "@/pages/not-found";
+import { Layout } from "@/site/ui";
 
 const queryClient = new QueryClient();
 
@@ -24,20 +26,33 @@ export function useTheme() {
   return context;
 }
 
+const PAGES: Record<string, ComponentType> = {
+  "/": Home,
+  "/projects": ProjectsPage,
+  "/experience": ExperiencePage,
+  "/tools": ToolsPage,
+  "/awards": AwardsPage,
+};
+
+/* Paths from the old one-page site, sent to the page that now holds that section. */
+const MOVED: Record<string, string> = {
+  "/overview": "/",
+  "/about": "/",
+  "/activity": "/",
+  "/skills": "/tools",
+  "/education": "/awards",
+};
+
+/* The layout (nav and profile card) stays mounted; only the page inside it changes. */
 function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/overview" component={Home} />
-      <Route path="/about" component={Home} />
-      <Route path="/projects" component={Home} />
-      <Route path="/skills" component={Home} />
-      <Route path="/experience" component={Home} />
-      <Route path="/education" component={Home} />
-      <Route path="/activity" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
-  );
+  const [path] = useLocation();
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  const target = MOVED[clean] ?? (clean !== path ? clean : null);
+  if (target) return <Redirect to={target} replace />;
+
+  const Page = PAGES[path];
+  if (!Page) return <NotFound />;
+  return <Layout><Page key={path} /></Layout>;
 }
 
 function App() {

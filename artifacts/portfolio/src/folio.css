@@ -23,6 +23,7 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-nav { display: flex; gap: 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); }
 .f-nav a { position: relative; display: grid; place-items: center; width: 40px; height: 32px; border-radius: 6px; transition: background .2s; }
 .f-nav a:hover, .f-nav a:focus-visible { background: rgba(255, 255, 255, 0.06); }
+.f-nav a.is-active { background: rgba(255, 255, 255, 0.1); }
 .f-nav a svg { width: 20px; height: 20px; }
 .f-nav .f-tip {
   position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -4px);
@@ -82,6 +83,7 @@ html { scroll-behavior: smooth; background: #151312; }
 
 /* sections */
 .f-sec { padding-top: 100px; scroll-margin-top: 40px; }
+.f-right > .f-sec:first-child { padding-top: 0; } /* a section page starts level with the card */
 .f-list { margin-top: 40px; display: flex; flex-direction: column; }
 
 .f-row { position: relative; display: flex; gap: 20px; align-items: center; padding: 20px 16px; border-radius: 16px; transition: background .25s; }
@@ -135,6 +137,20 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-status--ok { color: var(--lime); }
 .f-status--err { color: var(--orange); }
 
+/* GitHub contribution graph: fills the column on desktop, scrolls sideways on phones. */
+.f-gh { margin-top: 40px; padding: 24px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); color: var(--grey); }
+.f-gh .react-activity-calendar { width: 100% !important; }
+.f-gh .react-activity-calendar__scroll-container { direction: rtl; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .15) transparent; } /* opens on the newest weeks */
+.f-gh .react-activity-calendar__calendar { direction: ltr; width: 100%; height: auto; }
+.f-gh .react-activity-calendar__footer { margin-top: 8px; font-size: 14px; }
+.f-gh .react-activity-calendar__count { color: #fff; font-weight: 500; }
+.react-activity-calendar__tooltip { font-family: "Poppins", system-ui, sans-serif; font-size: 12px; padding: 6px 8px; border-radius: 8px; }
+/* "All projects", "See my profile" links under a list */
+.f-more { margin: 20px 0 0 16px; display: flex; width: fit-content; align-items: center; gap: 6px; font-size: 16px; color: var(--grey); transition: color .2s; }
+.f-more svg { width: 18px; height: 18px; color: var(--orange); transition: transform .25s; }
+.f-more:hover, .f-more:focus-visible { color: #fff; }
+.f-more:hover svg { transform: translateX(3px); }
+
 .f-foot { padding: 100px 20px 100px; text-align: center; font-size: 16px; line-height: 1.4; color: var(--grey); }
 .f-foot a { color: var(--orange); }
 
@@ -154,6 +170,8 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-lead { margin-left: auto; margin-right: auto; }
   .f-stats { justify-content: center; }
   .f-sec .f-h { text-align: center; }
+  .f-more { margin-left: auto; margin-right: auto; }
+  .folio--sub .f-left { display: none; } /* section pages open straight on their content */
 }
 @media (max-width: 809px) {
   .f-nav-wrap { top: 20px; }
@@ -173,5 +191,7 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-row__arrow { top: auto; bottom: 22px; }
   .f-tools { grid-template-columns: 1fr; }
   .f-form { grid-template-columns: 1fr; }
+  .f-gh { padding: 16px; }
+  .f-gh .react-activity-calendar__calendar { min-width: 620px; }
 }
-.f-intrux { width: 100%; height: 100%; background: #0f1115; padding: 12px; font: 10px/1.6 ui-monospace, monospace; color: #8b949e; }
+.f-mock { width: 100%; height: 100%; background: #0f1115; padding: 12px; font: 10px/1.6 ui-monospace, monospace; color: #8b949e; }
