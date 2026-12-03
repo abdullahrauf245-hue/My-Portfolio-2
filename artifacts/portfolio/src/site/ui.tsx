@@ -225,6 +225,7 @@ export function ContactSection() {
         <a className="f-btn" href={LINKEDIN} target="_blank" rel="noreferrer"><FaLinkedin aria-hidden="true" /> LinkedIn</a>
         <a className="f-btn" href={CV} download><Download aria-hidden="true" /> Download CV</a>
       </div>
+      <p className="f-contact__mail f-in">Or write to <span>{EMAIL}</span></p>
     </section>
   );
 }

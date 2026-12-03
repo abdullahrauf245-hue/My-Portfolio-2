@@ -39,7 +39,7 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-right { flex: 1 1 auto; min-width: 0; max-width: 696px; }
 /* /projects and each project's page: no profile card, one centred column with centred headings */
 .folio--centred .f-page { justify-content: center; }
-.folio--centred .f-sec .f-h, .folio--centred .f-proj__head { text-align: center; }
+.folio--centred .f-sec .f-h, .folio--centred .f-proj__head, .folio--centred .f-contact__mail { text-align: center; }
 .folio--centred .f-lead { margin-left: auto; margin-right: auto; }
 .folio--centred .f-chips, .folio--centred .f-actions { justify-content: center; }
 
@@ -124,6 +124,9 @@ html { scroll-behavior: smooth; background: #151312; }
 
 /* contact links under "Let's work together" */
 .f-contact { margin-top: 40px; }
+/* the address as text, for visitors whose browser has no mail app; one click selects all of it */
+.f-contact__mail { margin-top: 20px; font-size: 16px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; }
+.f-contact__mail span { color: #fff; -webkit-user-select: all; user-select: all; }
 
 /* GitHub contribution graph: fills the column on desktop, scrolls sideways on phones. */
 .f-gh { margin-top: 40px; padding: 24px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); color: var(--grey); }
@@ -195,6 +198,7 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-sec .f-h { text-align: center; }
   .f-more { margin-left: auto; margin-right: auto; }
   .f-contact { justify-content: center; }
+  .f-contact__mail { text-align: center; }
   .folio--sub .f-left { display: none; } /* section pages open straight on their content */
   .f-proj__head { text-align: center; }
   .f-proj__head .f-chips, .f-proj__head .f-actions { justify-content: center; }
