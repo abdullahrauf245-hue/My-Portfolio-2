@@ -53,9 +53,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useScrollTopOnChange(path);
   useReveal(root);
+  /* The projects list and each project's page have no profile card; their content is centred. */
+  const centred = path === "/projects" || path.startsWith("/projects/");
 
   return (
-    <div ref={root} className={path === "/" ? "folio" : "folio folio--sub"}>
+    <div ref={root} className={path === "/" ? "folio" : centred ? "folio folio--sub folio--centred" : "folio folio--sub"}>
       <header className="f-nav-wrap">
         <nav className="f-nav" aria-label="Pages">
           {NAV.map(({ href, label, Icon }) => {
@@ -71,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <div className="f-page">
-        <aside className="f-left f-in">
+        {!centred && <aside className="f-left f-in">
           <div className="f-card">
             <svg className="f-card__arc f-card__arc--top" viewBox="0 0 194 100" fill="none" aria-hidden="true">
               <path d="M2 30 C 40 105, 140 110, 192 2" stroke="#f46c38" strokeWidth="3.5" strokeDasharray="7 7" strokeLinecap="round" />
@@ -92,7 +94,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <a href={CV} target="_blank" rel="noreferrer" aria-label="CV"><FileText /></a>
             </div>
           </div>
-        </aside>
+        </aside>}
 
         <main className="f-right">{children}</main>
       </div>
