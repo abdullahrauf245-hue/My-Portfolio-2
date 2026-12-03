@@ -146,7 +146,9 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-gh .react-activity-calendar__calendar { direction: ltr; width: 100%; height: auto; }
 .f-gh .react-activity-calendar__footer { margin-top: 8px; font-size: 14px; }
 .f-gh .react-activity-calendar__count { color: #fff; font-weight: 500; }
-.react-activity-calendar__tooltip { font-family: "Poppins", system-ui, sans-serif; font-size: 12px; padding: 6px 8px; border-radius: 8px; }
+.f-gh { position: relative; }
+.f-gh__tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 8px)); padding: 7px 9px; border-radius: 8px; background: #fff; color: var(--bg); font: 500 12px/1 "Poppins", system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.f-gh__err { font-size: 16px; }
 /* "All projects", "See my profile" links under a list */
 .f-more { margin: 20px 0 0 16px; display: flex; width: fit-content; align-items: center; gap: 6px; font-size: 16px; color: var(--grey); transition: color .2s; }
 .f-more svg { width: 18px; height: 18px; color: var(--orange); transition: transform .25s; }
