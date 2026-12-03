@@ -43,11 +43,15 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className={path === "/" ? "folio" : "folio folio--sub"}>
       <header className="f-nav-wrap">
         <nav className="f-nav" aria-label="Pages">
-          {NAV.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} aria-label={label} aria-current={path === href ? "page" : undefined} className={path === href ? "is-active" : undefined}>
+          {NAV.map(({ href, label, Icon }) => {
+            const here = path === href;
+            const inside = here || (href !== "/" && path.startsWith(`${href}/`));
+            return (
+            <Link key={href} href={href} aria-label={label} aria-current={here ? "page" : undefined} className={inside ? "is-active" : undefined}>
               <Icon strokeWidth={2} /><span className="f-tip" aria-hidden="true">{label}</span>
             </Link>
-          ))}
+            );
+          })}
         </nav>
       </header>
 
@@ -94,7 +98,8 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /* Projects with no screenshot get a small text mock in the thumbnail. */
-function Thumb({ p }: { p: Project }) {
+export function Thumb({ p, large = false }: { p: Project; large?: boolean }) {
+  if (p.img && large) return <img src={`/work/large/${p.img}.webp`} alt={`${p.name} screenshot`} width={1440} height={900} />;
   if (p.img) return <img src={`/work/${p.img}.webp`} alt="" loading="lazy" />;
   if (p.mock === "whatsapp") {
     return (
@@ -125,11 +130,11 @@ export function ProjectsSection({ limit }: { limit?: number }) {
       <Heading top="Recent" dim="Projects" />
       <div className="f-list">
         {items.map((p) => (
-          <a key={p.name} className="f-row f-in" href={p.href} target="_blank" rel="noreferrer">
+          <Link key={p.slug} className="f-row f-in" href={`/projects/${p.slug}`}>
             <div className="f-row__thumb"><Thumb p={p} /></div>
-            <div className="f-row__body"><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p></div>
+            <div className="f-row__body"><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p>{p.award && <p className="f-row__win">{p.award}</p>}</div>
             <ArrowUpRight className="f-row__arrow" aria-hidden="true" />
-          </a>
+          </Link>
         ))}
       </div>
       {limit && <MoreLink href="/projects">All {PROJECTS.length} projects</MoreLink>}
