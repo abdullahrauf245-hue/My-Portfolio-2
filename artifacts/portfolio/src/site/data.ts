@@ -18,7 +18,8 @@ export const NAV = [
    kind: the grey second line of the page title. sub: the one line shown in lists.
    img: a screenshot in public/work (public/work/large holds the bigger copy for the page).
    mock: a text thumbnail for projects with no screenshot.
-   team: built with classmates. role: what I did on it. */
+   team: built with classmates. role: what I did on it.
+   featured: shown big in the sideways row at the top of /projects (keep it to projects with a screenshot). */
 export type Project = {
   slug: string;
   name: string;
@@ -36,6 +37,7 @@ export type Project = {
   repo?: string;
   img?: string;
   mock?: "intrux" | "whatsapp";
+  featured?: boolean;
 };
 export type Job = { name: string; sub: string; date: string };
 export type Tool = { name: string; sub: string; icon: string };
@@ -57,7 +59,7 @@ export const PROJECTS: Project[] = [
     team: true, award: "1st of 101 teams, Capital Youth Expo",
     stack: ["React", "Vite", "MapLibre", "Python", "Vercel functions", "Open-Meteo flood API"],
     live: "https://khabardar-pk.vercel.app", demo: "https://www.youtube.com/watch?v=EtIw-AQXu_k", repo: "https://github.com/miawab/sailaab",
-    img: "khabardar",
+    img: "khabardar", featured: true,
   },
   {
     slug: "jarvis", name: "Jarvis 2.0", kind: "Offline AI",
@@ -71,7 +73,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ["Python", "FastAPI", "Ollama", "faster-whisper", "Piper TTS", "Next.js"],
     repo: `${GH}/Jarvis-myversion`,
-    img: "jarvis",
+    img: "jarvis", featured: true,
   },
   {
     slug: "body-band", name: "Body Band", kind: "Webcam music",
@@ -79,7 +81,7 @@ export const PROJECTS: Project[] = [
     about: "Body Band reads your heartbeat and breathing through an ordinary webcam and turns them into music, in the browser.",
     stack: ["JavaScript"],
     live: "https://bodyband.vercel.app", repo: `${GH}/BODY-BAND`,
-    img: "bodyband",
+    img: "bodyband", featured: true,
   },
   {
     slug: "intrux", name: "IntruX", kind: "Intrusion AI",
@@ -101,7 +103,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ["React", "Vite", "React Router", "Recharts"],
     live: "https://intern-rating-portal.vercel.app", repo: `${GH}/Intern-portal`,
-    img: "internpulse",
+    img: "internpulse", featured: true,
   },
   {
     slug: "whatsapp-scheduler", name: "WhatsApp Scheduler", kind: "Automation",
@@ -123,7 +125,7 @@ export const PROJECTS: Project[] = [
     about: "The website for Muslim Traders, my family's PTC distributorship in Chakwal. It presents the business and its reach: 375+ distributors and 400,000+ stores.",
     stack: ["React 19", "TypeScript", "Vite", "Tailwind CSS", "shadcn/ui"],
     live: "https://muslim-traders.vercel.app", repo: `${GH}/muslim-traders-2`,
-    img: "muslimtraders",
+    img: "muslimtraders", featured: true,
   },
   {
     slug: "nust-pulse", name: "NUST Pulse", kind: "Campus events",

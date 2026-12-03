@@ -1,12 +1,13 @@
 import {
-  AwardsSection, ContactSection, ExperienceSection, ProjectsSection, ToolsSection, usePageTitle,
+  AwardsSection, ContactSection, ExperienceSection, ToolsSection, usePageTitle,
 } from "@/site/ui";
+import { ProjectsShowcase } from "@/site/showcase";
 
 /* One page per section: the full list, then the contact form. */
 
 export function ProjectsPage() {
   usePageTitle("Projects | Muhammad Abdullah");
-  return <><ProjectsSection /><ContactSection /></>;
+  return <><ProjectsShowcase /><ContactSection /></>;
 }
 
 export function ExperiencePage() {
