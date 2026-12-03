@@ -53,11 +53,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useScrollTopOnChange(path);
   useReveal(root);
-  /* The projects list and each project's page have no profile card; their content is centred. */
+  /* The projects list and each project's page have no profile card; their content is centred.
+     The list also runs edge to edge, so its sideways row can use the whole screen. */
   const centred = path === "/projects" || path.startsWith("/projects/");
+  const wide = path === "/projects";
 
   return (
-    <div ref={root} className={path === "/" ? "folio" : centred ? "folio folio--sub folio--centred" : "folio folio--sub"}>
+    <div ref={root} className={path === "/" ? "folio" : centred ? `folio folio--sub folio--centred${wide ? " folio--wide" : ""}` : "folio folio--sub"}>
       <header className="f-nav-wrap">
         <nav className="f-nav" aria-label="Pages">
           {NAV.map(({ href, label, Icon }) => {

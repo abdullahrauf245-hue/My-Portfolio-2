@@ -212,6 +212,93 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
 .f-next > svg { flex: none; width: 28px; height: 28px; color: var(--orange); transition: transform .25s; }
 .f-next:hover > svg { transform: translateX(4px); }
 
+/* /projects (src/site/showcase.tsx): the page runs edge to edge so the featured row can use the
+   whole screen; the heading, the grid and the contact section keep their side margins. */
+.folio--wide .f-page { max-width: none; padding-left: 0; padding-right: 0; }
+.folio--wide .f-right { max-width: none; width: 100%; }
+.folio--wide .f-right > .f-sec { padding-left: 20px; padding-right: 20px; }
+.folio--wide .f-right > .f-show { padding-left: 0; padding-right: 0; }
+.f-show > .f-h { padding: 0 20px; }
+
+/* Featured row. --cw is one card's width; the row's side padding lets the first and last cards
+   sit in the middle. Pinned (.is-pinned), it holds still for 100vh while the script slides it,
+   and a card is sized so the whole card and the arrows fit on screen. Otherwise it is a swipe row. */
+.f-show__wrap { position: relative; margin-top: 48px; }
+.f-show__pin { container-type: inline-size; }
+.f-show__track { --cw: min(820px, 84cqw); position: relative; display: flex; align-items: flex-start; gap: 40px; padding: 12px calc(50cqw - var(--cw) / 2) 20px; }
+.is-pinned .f-show__pin { position: sticky; top: 0; height: 100vh; overflow: clip; display: flex; flex-direction: column; justify-content: center; }
+.is-pinned .f-show__track { --cw: min(820px, 80cqw, calc((100vh - 300px) * 1.6)); width: max-content; will-change: transform; }
+.f-show__wrap:not(.is-pinned) .f-show__track { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.f-show__wrap:not(.is-pinned) .f-show__track::-webkit-scrollbar { display: none; }
+.f-show__wrap:not(.is-pinned) .f-fc { scroll-snap-align: center; }
+
+/* one featured card; --s and --o come from the script: full size in the middle, smaller beside it */
+.f-fc { position: relative; flex: none; width: var(--cw); transform: scale(var(--s, 1)); opacity: var(--o, 1); transform-origin: 50% 40%; container-type: inline-size; text-align: left; }
+.f-fc__shot { aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: #26211f; }
+.f-fc__shot img, .f-pt__shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.f-fc:hover .f-fc__shot img { transform: scale(1.03); }
+.f-fc__meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: start; margin-top: 22px; padding: 0 4px; }
+.f-fc__name { font-size: 34px; line-height: 1.1; font-weight: 600; }
+.f-fc__name .dim, .f-pt__name .dim { color: rgba(255, 255, 255, 0.32); font-weight: 500; }
+.f-fc__sub { margin-top: 10px; max-width: 520px; font-size: 17px; line-height: 1.5; color: var(--grey); }
+.f-fc .f-chips, .f-pt .f-chips { margin-top: 14px; justify-content: flex-start; }
+.f-fc__acts { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; width: 168px; }
+.f-fc__acts .f-btn { justify-content: center; }
+/* the name's link covers the whole card; the buttons sit above it */
+.f-fc__link::after, .f-pt__link::after { content: ""; position: absolute; inset: 0; border-radius: 20px; }
+.f-fc__link:focus-visible, .f-pt__link:focus-visible { outline: none; }
+.f-fc__link:focus-visible::after, .f-pt__link:focus-visible::after { box-shadow: 0 0 0 2px var(--orange); }
+@container (max-width: 620px) {
+  .f-fc__meta { grid-template-columns: minmax(0, 1fr); }
+  .f-fc__acts { flex-direction: row; flex-wrap: wrap; width: auto; }
+  .f-fc__name { font-size: 26px; }
+  .f-fc__sub { font-size: 16px; }
+}
+
+.f-show__ctrl { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; padding: 0 20px; }
+.f-show__ctrl button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.2); background: none; color: var(--orange); cursor: pointer; transition: background .2s, color .2s, border-color .2s, opacity .2s; }
+.f-show__ctrl button svg { width: 20px; height: 20px; }
+.f-show__ctrl button:hover, .f-show__ctrl button:focus-visible { background: var(--orange); border-color: var(--orange); color: var(--bg); outline: none; }
+.f-show__ctrl button[aria-disabled="true"] { opacity: .3; cursor: default; background: none; border-color: rgba(255, 255, 255, 0.2); color: var(--orange); }
+.f-show__count { font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-show__count b { color: #fff; font-weight: 600; }
+.f-show__bar { width: min(220px, 30vw); height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.f-show__bar i { display: block; height: 100%; background: var(--orange); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.f-show__hint { margin-top: 10px; text-align: center; font-size: 13px; color: var(--grey); }
+
+/* the other projects: a grid whose cards lift and grow under the pointer */
+.f-show__more { max-width: 1180px; margin: 0 auto; padding: 100px 20px 0; }
+.f-show__h { text-align: center; font-size: 52px; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
+.f-show__h .dim { color: var(--dim); }
+.f-show__grid { margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.f-pt { position: relative; display: flex; flex-direction: column; padding: 12px 12px 18px; border-radius: 20px; background: #1c1918; border: 1px solid rgba(255, 255, 255, 0.06); text-align: left; transition: transform .4s cubic-bezier(.2, .7, .2, 1), background .3s, box-shadow .4s; }
+.f-pt:hover { transform: translateY(-6px) scale(1.03); background: #221e1d; box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.9); }
+.f-pt__shot { aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #26211f; }
+.f-pt:hover .f-pt__shot img { transform: scale(1.05); }
+.f-pt__shot .f-mock { padding: 20px; font-size: 13px; }
+.f-pt__name { margin: 18px 6px 0; font-size: 22px; line-height: 1.2; font-weight: 600; }
+.f-pt__name .dim { display: block; margin-top: 2px; font-size: 16px; }
+.f-pt__sub { margin: 8px 6px 0; font-size: 15px; line-height: 1.5; color: var(--grey); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.f-pt .f-chips { margin: 12px 6px 0; }
+.f-pt__links { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: auto 6px 0; padding-top: 14px; }
+.f-pt__links a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 14px; font-weight: 500; color: var(--grey); transition: color .2s; }
+.f-pt__links svg { width: 16px; height: 16px; color: var(--orange); }
+.f-pt__links a:hover, .f-pt__links a:focus-visible { color: #fff; }
+
+@media (max-width: 1000px) { .f-show__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .f-show__wrap { margin-top: 32px; }
+  .f-show__track { gap: 16px; }
+  .f-show__h { font-size: 36px; }
+  .f-show__more { padding-top: 80px; }
+  .f-show__grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f-fc { transform: none; opacity: 1; }
+  .f-fc__shot img, .f-pt__shot img, .f-pt { transition: none; }
+  .f-pt:hover { transform: none; }
+}
+
 .f-foot { padding: 100px 20px 100px; text-align: center; font-size: 16px; line-height: 1.4; color: var(--grey); }
 .f-foot a { color: var(--orange); }
 
