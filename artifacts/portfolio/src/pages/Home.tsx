@@ -269,7 +269,7 @@ export default function Home() {
       </div>
 
       <footer className="f-foot">
-        Built by <a href={GH} target="_blank" rel="noreferrer">Muhammad Abdullah</a> | Hosted on <a href="https://vercel.com" target="_blank" rel="noreferrer">Vercel</a>
+        © 2026 <a href={GH} target="_blank" rel="noreferrer">Muhammad Abdullah</a>
       </footer>
     </div>
   );
