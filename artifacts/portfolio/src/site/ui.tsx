@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, ArrowUpRight, FileText, Flame, Mail } from "lucide-react";
 import { SiGithub } from "react-icons/si";
@@ -12,17 +12,31 @@ export function usePageTitle(title: string) {
   useEffect(() => { document.title = title; }, [title]);
 }
 
-/* Fades in every .f-in element not yet shown; runs again after each page change. */
-function useReveal(key: string) {
+/* Fades in each .f-in element as it scrolls into view. It watches the page for
+   .f-in elements as they are added, instead of looking once per page change:
+   after the browser's back button the new page arrives a render after the URL
+   changes, and the graph's error message replaces the graph later still. */
+function useReveal(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>(".f-in:not(.is-in)");
+    const page = root.current;
+    if (!page) return;
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }),
       { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
     );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [key]);
+    const hidden = (node: Node, fn: (el: Element) => void) => {
+      if (!(node instanceof Element)) return;
+      if (node.matches(".f-in:not(.is-in)")) fn(node);
+      node.querySelectorAll(".f-in:not(.is-in)").forEach(fn);
+    };
+    hidden(page, (el) => io.observe(el));
+    const mo = new MutationObserver((records) => records.forEach((r) => {
+      r.removedNodes.forEach((n) => hidden(n, (el) => io.unobserve(el)));
+      r.addedNodes.forEach((n) => hidden(n, (el) => io.observe(el)));
+    }));
+    mo.observe(page, { childList: true, subtree: true });
+    return () => { mo.disconnect(); io.disconnect(); };
+  }, [root]);
 }
 
 /* A new page starts at the top; the first load keeps the browser's own scroll position. */
@@ -36,11 +50,12 @@ function useScrollTopOnChange(key: string) {
 
 export function Layout({ children }: { children: ReactNode }) {
   const [path] = useLocation();
+  const root = useRef<HTMLDivElement>(null);
   useScrollTopOnChange(path);
-  useReveal(path);
+  useReveal(root);
 
   return (
-    <div className={path === "/" ? "folio" : "folio folio--sub"}>
+    <div ref={root} className={path === "/" ? "folio" : "folio folio--sub"}>
       <header className="f-nav-wrap">
         <nav className="f-nav" aria-label="Pages">
           {NAV.map(({ href, label, Icon }) => {
