@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, ArrowUpRight, FileText, Flame, Mail } from "lucide-react";
 import { SiGithub } from "react-icons/si";
 import { FaLinkedin } from "react-icons/fa";
-import { GitHubCalendar, type Activity } from "react-github-calendar";
-import "react-github-calendar/tooltips.css";
+import { ActivityCalendar } from "react-activity-calendar";
 import "../folio.css";
-import { AWARDS, CV, EMAIL, GH, GH_USER, JOBS, LINKEDIN, NAV, PROJECTS, TOOLS, type Project } from "./data";
+import { AWARDS, CV, EMAIL, GH, JOBS, LINKEDIN, NAV, PROJECTS, TOOLS, type Project } from "./data";
+import { cachedContributions, loadContributions, type Day } from "./contributions";
 
 export function usePageTitle(title: string) {
   useEffect(() => { document.title = title; }, [title]);
@@ -257,30 +257,68 @@ export function ContactSection() {
 
 /* Empty day, then four steps up to the site's orange. */
 const GH_THEME = { dark: ["#2a2523", "#5c2f1f", "#8f3f22", "#c4542b", "#f46c38"] };
+const GH_LABELS = { totalCount: "{{count}} contributions in the last year" };
 
-function contributionTip(a: Activity) {
-  const day = new Date(a.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  if (a.count === 0) return `No contributions on ${day}`;
-  return `${a.count} contribution${a.count === 1 ? "" : "s"} on ${day}`;
+function tipText(date: string, count: number) {
+  const day = new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  if (count === 0) return `No contributions on ${day}`;
+  return `${count} contribution${count === 1 ? "" : "s"} on ${day}`;
+}
+
+/* Draws the saved graph at once if there is one, then swaps in fresh data when it arrives. */
+function useContributions() {
+  const [days, setDays] = useState<Day[] | null>(cachedContributions);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadContributions().then((d) => { if (live) setDays(d); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+  return { days, failed };
+}
+
+/* One tooltip for the whole graph. The library's own tooltips mount a floating-ui
+   instance on each of the ~370 squares, which froze the page for about half a second on phones. */
+function ContributionGraph() {
+  const { days, failed } = useContributions();
+  const counts = useMemo(() => new Map(days?.map((d) => [d.date, d.count])), [days]);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+
+  function onOver(e: MouseEvent<HTMLDivElement>) {
+    const date = days && (e.target as Element).getAttribute("data-date");
+    if (!date) { setTip(null); return; }
+    const square = (e.target as Element).getBoundingClientRect();
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(Math.max(square.left + square.width / 2 - box.left, 100), box.width - 100);
+    setTip({ text: tipText(date, counts.get(date) ?? 0), x, y: square.top - box.top });
+  }
+
+  if (failed && !days) {
+    return <p className="f-gh f-gh__err f-in">The contribution graph did not load. It is on my GitHub profile.</p>;
+  }
+  return (
+    <div className="f-gh f-in" onMouseOver={onOver} onMouseLeave={() => setTip(null)}>
+      <ActivityCalendar
+        data={days ?? []}
+        loading={!days}
+        colorScheme="dark"
+        theme={GH_THEME}
+        labels={GH_LABELS}
+        blockSize={10}
+        blockMargin={3}
+        blockRadius={2}
+        fontSize={13}
+      />
+      {tip && <div className="f-gh__tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
+    </div>
+  );
 }
 
 export function GitHubSection() {
   return (
     <section className="f-sec" id="github">
       <Heading top="GitHub" dim="Activity" />
-      <div className="f-gh f-in">
-        <GitHubCalendar
-          username={GH_USER}
-          colorScheme="dark"
-          theme={GH_THEME}
-          blockSize={10}
-          blockMargin={3}
-          blockRadius={2}
-          fontSize={13}
-          errorMessage="The contribution graph did not load. It is on my GitHub profile."
-          tooltips={{ activity: { text: contributionTip } }}
-        />
-      </div>
+      <ContributionGraph />
       <a className="f-more f-in" href={GH} target="_blank" rel="noreferrer">
         See my profile on GitHub <ArrowUpRight aria-hidden="true" />
       </a>
