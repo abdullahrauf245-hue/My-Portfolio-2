@@ -127,7 +127,7 @@ export function ProjectsSection({ limit }: { limit?: number }) {
         {items.map((p) => (
           <a key={p.name} className="f-row f-in" href={p.href} target="_blank" rel="noreferrer">
             <div className="f-row__thumb"><Thumb p={p} /></div>
-            <div><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p></div>
+            <div className="f-row__body"><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p></div>
             <ArrowUpRight className="f-row__arrow" aria-hidden="true" />
           </a>
         ))}
