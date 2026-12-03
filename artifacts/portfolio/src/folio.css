@@ -37,6 +37,11 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-page { max-width: 1180px; margin: 0 auto; padding: 160px 20px 0; display: flex; gap: 100px; align-items: flex-start; }
 .f-left { position: sticky; top: 40px; flex: 0 0 344px; }
 .f-right { flex: 1 1 auto; min-width: 0; max-width: 696px; }
+/* /projects and each project's page: no profile card, one centred column with centred headings */
+.folio--centred .f-page { justify-content: center; }
+.folio--centred .f-sec .f-h, .folio--centred .f-proj__head { text-align: center; }
+.folio--centred .f-lead { margin-left: auto; margin-right: auto; }
+.folio--centred .f-chips, .folio--centred .f-actions { justify-content: center; }
 
 /* profile card */
 .f-card { position: relative; overflow: hidden; background: #fff; border-radius: 16px; padding: 30px 20px 30px; text-align: center; color: #000; }
