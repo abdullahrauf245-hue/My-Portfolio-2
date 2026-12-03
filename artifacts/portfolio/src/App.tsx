@@ -5,8 +5,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect, useState, createContext, useContext, type ComponentType } from "react";
 import Home from "@/pages/Home";
 import { AwardsPage, ExperiencePage, ProjectsPage, ToolsPage } from "@/pages/sections";
+import ProjectPage from "@/pages/project";
 import NotFound from "@/pages/not-found";
 import { Layout } from "@/site/ui";
+import { PROJECTS } from "@/site/data";
 
 const queryClient = new QueryClient();
 
@@ -51,8 +53,13 @@ function Router() {
   if (target) return <Redirect to={target} replace />;
 
   const Page = PAGES[path];
-  if (!Page) return <NotFound />;
-  return <Layout><Page key={path} /></Layout>;
+  if (Page) return <Layout><Page key={path} /></Layout>;
+
+  const slug = path.match(/^\/projects\/([^/]+)$/)?.[1];
+  const project = PROJECTS.find((p) => p.slug === slug);
+  if (project) return <Layout><ProjectPage key={path} project={project} /></Layout>;
+
+  return <NotFound />;
 }
 
 function App() {

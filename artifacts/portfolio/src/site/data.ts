@@ -14,24 +14,163 @@ export const NAV = [
   { href: "/awards", label: "Awards", Icon: Trophy },
 ];
 
-/* img: a file in public/work. mock: a text thumbnail for projects with no screenshot. */
-export type Project = { name: string; sub: string; href: string; img?: string; mock?: "intrux" | "whatsapp" };
+/* One project and its page at /projects/<slug>.
+   kind: the grey second line of the page title. sub: the one line shown in lists.
+   img: a screenshot in public/work (public/work/large holds the bigger copy for the page).
+   mock: a text thumbnail for projects with no screenshot.
+   team: built with classmates. role: what I did on it. */
+export type Project = {
+  slug: string;
+  name: string;
+  kind: string;
+  sub: string;
+  about: string;
+  role?: string;
+  points?: string[];
+  team?: boolean;
+  course?: string;
+  award?: string;
+  stack: string[];
+  live?: string;
+  demo?: string;
+  repo?: string;
+  img?: string;
+  mock?: "intrux" | "whatsapp";
+};
 export type Job = { name: string; sub: string; date: string };
 export type Tool = { name: string; sub: string; icon: string };
 export type Award = { title: string; sub: string; date: string; meta: string };
 
 export const PROJECTS: Project[] = [
-  { name: "Khabardar", sub: "Flood warnings for your house, not your district. 1st of 101 teams, Capital Youth Expo", img: "khabardar", href: "https://khabardar-pk.vercel.app" },
-  { name: "Jarvis 2.0", sub: "Fully offline AI voice assistant with tool calling, face unlock and a Next.js HUD", img: "jarvis", href: `${GH}/Jarvis-myversion` },
-  { name: "Body Band", sub: "Music from your heartbeat and breath, read through a webcam", img: "bodyband", href: "https://bodyband.vercel.app" },
-  { name: "IntruX", sub: "AI home intrusion detection: YOLOv8 on camera feeds with an operator dashboard", mock: "intrux", href: `${GH}/Zemt-Intrux` },
-  { name: "InternPulse", sub: "Reviews of internships at NSTP companies and SEECS labs, with filters, company pages and a 3-step review form", img: "internpulse", href: "https://intern-rating-portal.vercel.app" },
-  { name: "WhatsApp Scheduler", sub: "Self-hosted app that sends WhatsApp messages at a set time, once or on repeat, with templates and contacts", mock: "whatsapp", href: `${GH}/Whatsapp-Message-Scheduler-` },
-  { name: "Muslim Traders", sub: "Website for a PTC distributorship in Chakwal", img: "muslimtraders", href: "https://muslim-traders.vercel.app" },
-  { name: "NUST Pulse", sub: "Events and society discovery platform for NUST students", img: "nustpulse", href: "https://nust-pulse.vercel.app" },
-  { name: "NUST Cafe Menu", sub: "Search, filter and sort the menus of every NUST cafe in one place", img: "nustcafe", href: "https://nustcafe.vercel.app" },
-  { name: "StudySnap", sub: "Flashcards with spaced repetition that run offline in the browser, no account needed", img: "studysnap", href: "https://study-snap1.vercel.app" },
-  { name: "Kidney Transplant DBMS", sub: "Donor and patient records on a 16-table database", img: "kidney", href: "https://kidneymanagement.vercel.app" },
+  {
+    slug: "khabardar", name: "Khabardar", kind: "Flood alerts",
+    sub: "Flood warnings for your house, not your district",
+    about: "In 2022, floods covered a third of Pakistan, and the warnings people got were district-wide bulletins in English. Khabardar tells one family whether their own house is at risk over the next 7 days and why, on a simple map and in a voice note in their own language.",
+    role: "The voice side and the pitch: the alert voice notes, the alert text in Urdu, Sindhi, Punjabi and English, the pitch deck and the demo video.",
+    points: [
+      "Gives one answer for any spot in Pakistan (Safe, Watch, Warning or Danger) from river forecasts at 235 river points, heavy-rain forecasts and flash-flood risk on steep ground",
+      "Scores each of the 44,000 buildings in Nowshera and Dadu on its own",
+      "In a replay of the 2022 floods, it raised a warning for Dadu 10 days before the flood peaked there",
+      "Speaks the warning as a short voice note that says what to do now",
+      "Has a second tab with the smog (PM2.5) forecast",
+    ],
+    team: true, award: "1st of 101 teams, Capital Youth Expo",
+    stack: ["React", "Vite", "MapLibre", "Python", "Vercel functions", "Open-Meteo flood API"],
+    live: "https://khabardar-pk.vercel.app", demo: "https://www.youtube.com/watch?v=EtIw-AQXu_k", repo: "https://github.com/miawab/sailaab",
+    img: "khabardar",
+  },
+  {
+    slug: "jarvis", name: "Jarvis 2.0", kind: "Offline AI",
+    sub: "Fully offline AI voice assistant with tool calling, face unlock and a Next.js HUD",
+    about: "A voice assistant that runs on your own computer with no internet. It waits for a wake word, turns your speech into text, answers through a local language model, calls tools when a task needs them and speaks the reply. A Next.js HUD shows the conversation next to live system stats and the weather.",
+    points: [
+      "Speech to text with faster-whisper, replies spoken with Piper TTS",
+      "A local language model through Ollama, with agentic tool calling",
+      "Face unlock through the webcam",
+      "FastAPI backend wired to the Next.js HUD",
+    ],
+    stack: ["Python", "FastAPI", "Ollama", "faster-whisper", "Piper TTS", "Next.js"],
+    repo: `${GH}/Jarvis-myversion`,
+    img: "jarvis",
+  },
+  {
+    slug: "body-band", name: "Body Band", kind: "Webcam music",
+    sub: "Music from your heartbeat and breath, read through a webcam",
+    about: "Body Band reads your heartbeat and breathing through an ordinary webcam and turns them into music, in the browser.",
+    stack: ["JavaScript"],
+    live: "https://bodyband.vercel.app", repo: `${GH}/BODY-BAND`,
+    img: "bodyband",
+  },
+  {
+    slug: "intrux", name: "IntruX", kind: "Intrusion AI",
+    sub: "AI home intrusion detection: YOLOv8 on camera feeds with an operator dashboard",
+    about: "IntruX watches home camera feeds and spots people in real time with YOLOv8. Detections go to a Next.js dashboard, where an operator sees the live feeds and the alerts. The backend is FastAPI, with Supabase and Redis.",
+    stack: ["Python", "YOLOv8", "FastAPI", "Next.js", "Supabase", "Redis"],
+    repo: `${GH}/Zemt-Intrux`,
+    mock: "intrux",
+  },
+  {
+    slug: "internpulse", name: "InternPulse", kind: "Intern reviews",
+    sub: "Reviews of internships at NSTP companies and SEECS labs, with filters, company pages and a 3-step review form",
+    about: "Glassdoor-style reviews for internships at NSTP companies and SEECS labs at NUST. Students can browse programs, compare companies and leave a structured review that updates the scores straight away. It runs fully in the browser, on sample data saved to localStorage.",
+    points: [
+      "Search and filter by category, stipend, location and pulse score",
+      "Analytics dashboard with a hotspot map and trend charts",
+      "Company pages with culture scores, reviews and comparisons with similar companies",
+      "A 3-step review form that updates the scores",
+    ],
+    stack: ["React", "Vite", "React Router", "Recharts"],
+    live: "https://intern-rating-portal.vercel.app", repo: `${GH}/Intern-portal`,
+    img: "internpulse",
+  },
+  {
+    slug: "whatsapp-scheduler", name: "WhatsApp Scheduler", kind: "Automation",
+    sub: "Self-hosted app that sends WhatsApp messages at a set time, once or on repeat, with templates and contacts",
+    about: "A self-hosted app for sending WhatsApp messages on a schedule. You link WhatsApp by scanning a QR code, write the message once, and it goes out at the set time, once or every day, week or month.",
+    points: [
+      "Placeholders like {name} filled in from your contacts",
+      "Saved message templates",
+      "Contacts sorted with categories and tags",
+      "A live log of pending, sent and failed messages over WebSockets",
+    ],
+    stack: ["Node.js", "Express", "Baileys", "Socket.io", "node-cron", "SQLite"],
+    repo: `${GH}/Whatsapp-Message-Scheduler-`,
+    mock: "whatsapp",
+  },
+  {
+    slug: "muslim-traders", name: "Muslim Traders", kind: "Business site",
+    sub: "Website for a PTC distributorship in Chakwal",
+    about: "The website for Muslim Traders, my family's PTC distributorship in Chakwal. It presents the business and its reach: 375+ distributors and 400,000+ stores.",
+    stack: ["React 19", "TypeScript", "Vite", "Tailwind CSS", "shadcn/ui"],
+    live: "https://muslim-traders.vercel.app", repo: `${GH}/muslim-traders-2`,
+    img: "muslimtraders",
+  },
+  {
+    slug: "nust-pulse", name: "NUST Pulse", kind: "Campus events",
+    sub: "Events and society discovery platform for NUST students",
+    about: "A place for NUST students to find campus events and societies, built for the CS-212 object-oriented programming course.",
+    course: "CS-212 course project",
+    stack: ["Java", "Spring Boot", "Supabase", "PostgreSQL", "JavaScript"],
+    live: "https://nust-pulse.vercel.app", repo: `${GH}/Nust-society-and-portal-system-web-page`,
+    img: "nustpulse",
+  },
+  {
+    slug: "nust-cafe", name: "NUST Cafe Menu", kind: "Campus food",
+    sub: "Search, filter and sort the menus of every NUST cafe in one place",
+    about: "Every NUST cafe menu in one web app. Built with classmates as the end-semester project for Fundamentals of Computer Programming.",
+    points: [
+      "Search across every cafe's menu from the home page",
+      "Filter by category and sort by name, price or rating inside each cafe",
+      "Works on phones, tablets and desktops",
+    ],
+    team: true,
+    stack: ["React", "React Router", "Tailwind CSS"],
+    live: "https://nustcafe.vercel.app", repo: "https://github.com/ArqamWaheed/nustcafe",
+    img: "nustcafe",
+  },
+  {
+    slug: "studysnap", name: "StudySnap", kind: "Flashcards",
+    sub: "Flashcards with spaced repetition that run offline in the browser, no account needed",
+    about: "A flashcard app with spaced repetition and no backend or account. Everything is saved in your browser, so it works offline too. I built it as an assignment for the Dev Weekends fellowship.",
+    points: [
+      "SM-2 style reviews: rate each card Again, Hard, Good or Easy and it spaces the next review",
+      "Decks with colour tags and full card editing",
+      "Stats for mastery and progress per deck",
+      "Dark mode that remembers your choice",
+    ],
+    stack: ["JavaScript", "HTML", "CSS", "localStorage"],
+    live: "https://study-snap1.vercel.app", repo: `${GH}/Dev-weekend-assignment`,
+    img: "studysnap",
+  },
+  {
+    slug: "kidney-dbms", name: "Kidney Transplant DBMS", kind: "Database",
+    sub: "Donor and patient records on a 16-table database",
+    about: "A records system for kidney donors and patients on a 16-table database, built with classmates for the Database Systems course.",
+    team: true,
+    stack: ["SQL", "JavaScript"],
+    live: "https://kidneymanagement.vercel.app", repo: `${GH}/DBS-SEM2`,
+    img: "kidney",
+  },
 ];
 
 export const JOBS: Job[] = [
