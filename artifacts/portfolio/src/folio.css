@@ -39,7 +39,7 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-right { flex: 1 1 auto; min-width: 0; max-width: 696px; }
 /* /projects and each project's page: no profile card, one centred column with centred headings */
 .folio--centred .f-page { justify-content: center; }
-.folio--centred .f-sec .f-h, .folio--centred .f-proj__head, .folio--centred .f-contact__mail { text-align: center; }
+.folio--centred .f-sec .f-h, .folio--centred .f-proj__head { text-align: center; }
 .folio--centred .f-lead { margin-left: auto; margin-right: auto; }
 .folio--centred .f-chips, .folio--centred .f-actions { justify-content: center; }
 
@@ -124,9 +124,44 @@ html { scroll-behavior: smooth; background: #151312; }
 
 /* contact links under "Let's work together" */
 .f-contact { margin-top: 40px; }
-/* the address as text, for visitors whose browser has no mail app; one click selects all of it */
-.f-contact__mail { margin-top: 20px; font-size: 16px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; }
-.f-contact__mail span { color: #fff; -webkit-user-select: all; user-select: all; }
+button.f-btn { font-family: inherit; line-height: inherit; color: inherit; background: none; cursor: pointer; }
+
+/* "Email me" popup */
+.f-dialog { width: min(560px, calc(100% - 32px)); max-width: calc(100% - 32px); max-height: calc(100% - 32px); margin: auto; padding: 0; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; background: #1f1b1a; color: #fff; overflow: auto; overscroll-behavior: contain; }
+.f-dialog::backdrop { background: rgba(10, 9, 8, 0.72); }
+.f-dialog[open] { animation: f-pop .22s cubic-bezier(.2, .7, .2, 1); }
+.f-dialog[open]::backdrop { animation: f-fade .22s ease-out; }
+@keyframes f-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes f-fade { from { opacity: 0; } }
+html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind stays put */
+.f-dialog__box { padding: 28px; }
+.f-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.f-dialog__title { font-size: 24px; line-height: 1.2; font-weight: 600; }
+.f-dialog__close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; border-radius: 10px; background: none; color: var(--grey); cursor: pointer; transition: color .2s, background .2s; }
+.f-dialog__close:hover, .f-dialog__close:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.f-dialog__close svg { width: 22px; height: 22px; }
+/* the message form inside the popup */
+.f-form { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+.f-field { display: flex; flex-direction: column; gap: 10px; }
+.f-field--wide { grid-column: 1 / -1; }
+.f-field label { font-size: 12px; line-height: 1.2; font-weight: 500; color: #888; }
+.f-field input, .f-field select, .f-field textarea {
+  width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; outline: none;
+  background: var(--field); color: #fff; font: 400 14px/1.2 "Poppins", sans-serif;
+  transition: box-shadow .2s;
+}
+.f-field textarea { height: 100px; padding: 12px; resize: vertical; }
+.f-field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.f-field select option { color: #000; }
+.f-field input::placeholder, .f-field textarea::placeholder { color: rgba(255, 255, 255, .35); }
+.f-field input:focus, .f-field select:focus, .f-field textarea:focus { box-shadow: 0 0 0 1px var(--orange); }
+.f-submit { grid-column: 1 / -1; height: 40px; border: 0; border-radius: 8px; background: var(--orange); color: #fff; font: 600 14px/1 "Poppins", sans-serif; cursor: pointer; transition: filter .2s, transform .1s; }
+.f-submit:hover { filter: brightness(1.08); }
+.f-submit:active { transform: scale(.99); }
+.f-submit[disabled] { opacity: .6; cursor: wait; }
+.f-status { grid-column: 1 / -1; font-size: 14px; color: var(--grey); }
+.f-status--ok { color: var(--lime); }
+.f-status--err { color: var(--orange); }
 
 /* GitHub contribution graph: fills the column on desktop, scrolls sideways on phones. */
 .f-gh { margin-top: 40px; padding: 24px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); color: var(--grey); }
@@ -185,7 +220,7 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-in.is-in { opacity: 1; transform: none; }
 .f-left.f-in { transform: translateX(-40px); }
 .f-left.f-in.is-in { transform: none; }
-@media (prefers-reduced-motion: reduce) { .f-in { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .f-in { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } .f-dialog[open], .f-dialog[open]::backdrop { animation: none; } }
 
 /* tablet and phone: one centred column */
 @media (max-width: 1079px) {
@@ -198,7 +233,6 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-sec .f-h { text-align: center; }
   .f-more { margin-left: auto; margin-right: auto; }
   .f-contact { justify-content: center; }
-  .f-contact__mail { text-align: center; }
   .folio--sub .f-left { display: none; } /* section pages open straight on their content */
   .f-proj__head { text-align: center; }
   .f-proj__head .f-chips, .f-proj__head .f-actions { justify-content: center; }
@@ -220,6 +254,10 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-row__thumb { flex: none; width: 100%; }
   .f-row__arrow { top: auto; bottom: 22px; }
   .f-tools { grid-template-columns: 1fr; }
+  .f-dialog__box { padding: 20px; }
+  .f-dialog__title { font-size: 20px; }
+  .f-form { grid-template-columns: 1fr; }
+  .f-field input, .f-field select, .f-field textarea { font-size: 16px; } /* 16px stops iPhones zooming in on a field */
   .f-gh { padding: 16px; }
   .f-h--project { font-size: 44px; }
   .f-proj__shot { margin-top: 32px; border-radius: 12px; }

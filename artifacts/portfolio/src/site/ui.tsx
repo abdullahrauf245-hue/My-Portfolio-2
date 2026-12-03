@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, ArrowUpRight, Download, FileText, Flame, Mail } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FileText, Flame, Mail, X } from "lucide-react";
 import { SiGithub } from "react-icons/si";
 import { FaLinkedin } from "react-icons/fa";
 import { ActivityCalendar } from "react-activity-calendar";
@@ -216,16 +216,89 @@ export function AwardsSection({ limit }: { limit?: number }) {
   );
 }
 
+function ContactForm() {
+  const [status, setStatus] = useState<"idle" | "sending" | "ok" | "err">("idle");
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const d = new FormData(form);
+    setStatus("sending");
+    try {
+      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: "service_m0jpia6",
+          template_id: "template_9l21rmj",
+          user_id: "MK-HLtehHL5oDyY0H",
+          template_params: {
+            name: d.get("name"),
+            email: d.get("email"),
+            message: `[${d.get("topic") || "General"}] ${d.get("message")}`,
+            title: "Portfolio Contact",
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setStatus("ok");
+      form.reset();
+    } catch {
+      setStatus("err");
+    }
+  }
+  return (
+    <form className="f-form" onSubmit={onSubmit}>
+      <div className="f-field"><label htmlFor="f-name">Name</label><input id="f-name" name="name" placeholder="Your Name" required /></div>
+      <div className="f-field"><label htmlFor="f-email">Email</label><input id="f-email" name="email" type="email" placeholder="Your@email.com" required /></div>
+      <div className="f-field f-field--wide">
+        <label htmlFor="f-topic">Topic</label>
+        <select id="f-topic" name="topic" defaultValue="">
+          <option value="" disabled>Select…</option>
+          <option>Internship</option>
+          <option>Freelance project</option>
+          <option>Collaboration</option>
+          <option>Something else</option>
+        </select>
+      </div>
+      <div className="f-field f-field--wide"><label htmlFor="f-msg">Message</label><textarea id="f-msg" name="message" placeholder="Message" required /></div>
+      <button className="f-submit" type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Submit"}</button>
+      {status === "ok" && <p className="f-status f-status--ok" role="status">Thanks, your message is on its way. I will reply by email.</p>}
+      {status === "err" && <p className="f-status f-status--err" role="status">That did not send. Email me at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>}
+    </form>
+  );
+}
+
+/* "Let's work together": Email me opens the message form in a popup; LinkedIn and the CV are plain links. */
 export function ContactSection() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
   return (
     <section className="f-sec" id="contact">
       <Heading top="Let's work" dim="Together" />
       <div className="f-actions f-contact f-in">
-        <a className="f-btn f-btn--solid" href={`mailto:${EMAIL}`}><Mail aria-hidden="true" /> Email me</a>
+        <button type="button" className="f-btn f-btn--solid" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+          <Mail aria-hidden="true" /> Email me
+        </button>
         <a className="f-btn" href={LINKEDIN} target="_blank" rel="noreferrer"><FaLinkedin aria-hidden="true" /> LinkedIn</a>
         <a className="f-btn" href={CV} download><Download aria-hidden="true" /> Download CV</a>
       </div>
-      <p className="f-contact__mail f-in">Or write to <span>{EMAIL}</span></p>
+      {/* A click on the dimmed page closes the popup, but only if the press started there too:
+          selecting text in the form and letting go outside it keeps the message. */}
+      <dialog
+        ref={dialog}
+        className="f-dialog"
+        aria-labelledby="f-dialog-title"
+        onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget; }}
+        onClick={(e) => { if (pressedOutside.current && e.target === e.currentTarget) e.currentTarget.close(); }}
+      >
+        <div className="f-dialog__box">
+          <div className="f-dialog__head">
+            <h2 id="f-dialog-title" className="f-dialog__title">Send me a message</h2>
+            <button type="button" className="f-dialog__close" aria-label="Close" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
+          </div>
+          <ContactForm />
+        </div>
+      </dialog>
     </section>
   );
 }
