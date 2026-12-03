@@ -90,8 +90,10 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-row:hover { background: rgba(255, 255, 255, 0.04); }
 .f-row__arrow { position: absolute; top: 20px; right: 16px; width: 24px; height: 24px; color: var(--orange); transition: transform .25s; }
 .f-row:hover .f-row__arrow { transform: translate(3px, -3px); }
-.f-row__thumb { flex: 0 0 130px; height: 135px; border-radius: 10px; overflow: hidden; background: #26211f; }
-.f-row__thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; display: block; transition: transform .4s; }
+/* Same 16:10 shape as the screenshots in public/work, so each one shows whole. */
+.f-row__thumb { flex: 0 0 216px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #26211f; }
+.f-row__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.f-row__body { padding-right: 28px; } /* keeps text clear of the arrow */
 .f-row:hover .f-row__thumb img { transform: scale(1.05); }
 .f-row__name { font-size: 26px; line-height: 1.2; font-weight: 600; }
 .f-row__sub { margin-top: 4px; max-width: 420px; font-size: 16px; line-height: 1.4; color: var(--grey); }
@@ -187,7 +189,7 @@ html { scroll-behavior: smooth; background: #151312; }
   .f-tile { height: 212px; }
   .f-sec { padding-top: 80px; }
   .f-row { flex-direction: column; align-items: flex-start; }
-  .f-row__thumb { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  .f-row__thumb { flex: none; width: 100%; }
   .f-row__arrow { top: auto; bottom: 22px; }
   .f-tools { grid-template-columns: 1fr; }
   .f-form { grid-template-columns: 1fr; }
