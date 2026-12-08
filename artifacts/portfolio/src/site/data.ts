@@ -180,6 +180,7 @@ export const PROJECTS: Project[] = [
 ];
 
 export const JOBS: Job[] = [
+  { name: "ImagineArt (Vyro), Product Intern", sub: "Half product, half engineering on an AI image and video platform. I talk to users, work out what they need, then build and ship features with Claude Code and AI workflows.", date: "Dec 2026 - Present" },
   { name: "ZEMT, Frontend Intern", sub: "Built React features for an AI chatbot platform that answers from documents, wired to FastAPI services.", date: "Jun 2026 - Aug 2026" },
   { name: "FlyRank, UI/UX Intern", sub: "Designed interfaces in Figma and Canva.", date: "May 2026 - Jun 2026" },
   { name: "Dev Weekends Fellowship", sub: "DSA practice, project building and mentorship from industry engineers.", date: "Until Aug 2026" },
