@@ -12,7 +12,7 @@ export default function Home() {
     <>
       <section className="f-hero">
         <h1 className="f-h f-in"><span>AI &amp; Web</span><span className="dim">Developer</span></h1>
-        <p className="f-lead f-in">Data Science student at NUST Islamabad. I build offline voice assistants, flood warnings for single houses and web platforms with FastAPI, Next.js and Supabase.</p>
+        <p className="f-lead f-in">Product Intern at ImagineArt · Data Science at NUST. I build offline voice assistants, flood warnings for single houses and web platforms with FastAPI, Next.js and Supabase.</p>
         <div className="f-stats f-in">
           <div className="f-stat"><b>+{PROJECTS.length}</b><span>Projects</span><span>shipped</span></div>
           <div className="f-stat"><b>+2</b><span>Internships</span><span>done</span></div>
