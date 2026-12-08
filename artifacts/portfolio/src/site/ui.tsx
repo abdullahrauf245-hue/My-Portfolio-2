@@ -88,7 +88,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </svg>
               <Flame fill="currentColor" style={{ position: "relative" }} />
             </div>
-            <p className="f-card__bio">A Data Science student at NUST who builds AI and full-stack products.</p>
+            <p className="f-card__bio">Product Intern at ImagineArt and Data Science student at NUST. I build AI and full-stack products.</p>
             <div className="f-card__social">
               <a href={GH} target="_blank" rel="noreferrer" aria-label="GitHub"><SiGithub /></a>
               <a href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn"><FaLinkedin /></a>
