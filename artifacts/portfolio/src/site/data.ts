@@ -10,10 +10,11 @@ export const LINKEDIN = "https://www.linkedin.com/in/muhammad-abdullah-84159837b
 export const EMAIL = "abdullahrauf245@gmail.com";
 export const CV = "/Muhammad_Abdullah_CV.pdf";
 
+/* keep: the label stays visible on phones too; the others show their label from tablet width up. */
 export const NAV = [
   { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/projects", label: "Projects", Icon: Folder },
-  { href: "/experience", label: "Experience", Icon: Briefcase },
+  { href: "/projects", label: "Projects", Icon: Folder, keep: true },
+  { href: "/experience", label: "Experience", Icon: Briefcase, keep: true },
   { href: "/tools", label: "Tools", Icon: Wrench },
   { href: "/awards", label: "Awards", Icon: Trophy },
 ];
@@ -22,6 +23,7 @@ export const NAV = [
    kind: the grey second line of the page title. sub: the one line shown in lists.
    img: a screenshot in public/work (public/work/large holds the bigger copy for the page).
    mock: a text thumbnail for projects with no screenshot.
+   caption: one line under the screenshot on the project's page, saying what it shows.
    team: built with classmates. role: what I did on it.
    featured: shown big in the sideways row at the top of /projects (keep it to projects with a screenshot). */
 export type Project = {
@@ -31,6 +33,7 @@ export type Project = {
   sub: string;
   about: string;
   role?: string;
+  caption?: string;
   points?: string[];
   team?: boolean;
   course?: string;
@@ -63,6 +66,7 @@ export const PROJECTS: Project[] = [
     team: true, award: "1st of 101 teams, Capital Youth Expo",
     stack: ["React", "Vite", "MapLibre", "Python", "Vercel functions", "Open-Meteo flood API"],
     live: "https://khabardar-pk.vercel.app", demo: "https://www.youtube.com/watch?v=EtIw-AQXu_k", repo: "https://github.com/miawab/sailaab",
+    caption: "The landing page: pick a spot on the map, or watch the 2022 replay that warned Dadu 10 days before the peak.",
     img: "khabardar", featured: true,
   },
   {
@@ -76,6 +80,8 @@ export const PROJECTS: Project[] = [
       "FastAPI backend wired to the Next.js HUD",
     ],
     stack: ["Python", "FastAPI", "Ollama", "faster-whisper", "Piper TTS", "Next.js"],
+    role: "Solo project. I built all of it: the wake word and speech pipeline, the tool calling on a local model, face unlock, the FastAPI backend and the Next.js HUD.",
+    caption: "The HUD waiting for the wake word: conversation on the right, live system stats, weather and the camera on the left.",
     repo: `${GH}/Jarvis-myversion`,
     img: "jarvis", featured: true,
   },
@@ -84,6 +90,8 @@ export const PROJECTS: Project[] = [
     sub: "Music from your heartbeat and breath, read through a webcam",
     about: "Body Band reads your heartbeat and breathing through an ordinary webcam and turns them into music, in the browser.",
     stack: ["JavaScript"],
+    role: "Solo project. I built the webcam reading of pulse and breath and the music engine that plays them.",
+    caption: "The session console: cardiac rate, breath depth and breathing rate across the top, the breath pad and the camera sensor at the sides.",
     live: "https://bodyband.vercel.app", repo: `${GH}/BODY-BAND`,
     img: "bodyband", featured: true,
   },
@@ -106,6 +114,8 @@ export const PROJECTS: Project[] = [
       "A 3-step review form that updates the scores",
     ],
     stack: ["React", "Vite", "React Router", "Recharts"],
+    role: "Solo project. I designed and built the whole front end: the directory, filters, company pages, analytics and the review form.",
+    caption: "The home page, with the market snapshot (median stipend, return offers) and the search into the directory.",
     live: "https://intern-rating-portal.vercel.app", repo: `${GH}/Intern-portal`,
     img: "internpulse", featured: true,
   },
@@ -128,6 +138,8 @@ export const PROJECTS: Project[] = [
     sub: "Website for a PTC distributorship in Chakwal",
     about: "The website for Muslim Traders, my family's PTC distributorship in Chakwal. It presents the business and its reach: 375+ distributors and 400,000+ stores.",
     stack: ["React 19", "TypeScript", "Vite", "Tailwind CSS", "shadcn/ui"],
+    role: "I designed and built the site for the family business, from the brand look to deployment.",
+    caption: "The home page: the business since 1988 and its reach in the PTC network.",
     live: "https://muslim-traders.vercel.app", repo: `${GH}/muslim-traders-2`,
     img: "muslimtraders", featured: true,
   },
