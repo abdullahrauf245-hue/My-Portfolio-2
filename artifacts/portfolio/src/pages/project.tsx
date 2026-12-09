@@ -8,6 +8,9 @@ import { ContactSection, Thumb, usePageTitle } from "@/site/ui";
 export default function ProjectPage({ project: p }: { project: Project }) {
   usePageTitle(`${p.name} | Muhammad Abdullah`);
   const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
+  /* One main action per project: the live site if there is one, else the demo, else the code. */
+  const primary = p.live ? "live" : p.demo ? "demo" : "repo";
+  const btn = (k: string) => (k === primary ? "f-btn f-btn--solid" : "f-btn");
 
   return (
     <>
@@ -24,13 +27,16 @@ export default function ProjectPage({ project: p }: { project: Project }) {
             </p>
           )}
           <div className="f-actions f-in">
-            {p.live && <a className="f-btn f-btn--solid" href={p.live} target="_blank" rel="noreferrer">Live site <ArrowUpRight aria-hidden="true" /></a>}
-            {p.demo && <a className="f-btn" href={p.demo} target="_blank" rel="noreferrer"><Play aria-hidden="true" /> Demo video</a>}
-            {p.repo && <a className="f-btn" href={p.repo} target="_blank" rel="noreferrer"><SiGithub aria-hidden="true" /> Code on GitHub</a>}
+            {p.live && <a className={btn("live")} href={p.live} target="_blank" rel="noreferrer">Live site <ArrowUpRight aria-hidden="true" /></a>}
+            {p.demo && <a className={btn("demo")} href={p.demo} target="_blank" rel="noreferrer"><Play aria-hidden="true" /> Demo video</a>}
+            {p.repo && <a className={btn("repo")} href={p.repo} target="_blank" rel="noreferrer"><SiGithub aria-hidden="true" /> Code on GitHub</a>}
           </div>
         </header>
 
-        <div className="f-proj__shot f-in"><Thumb p={p} large /></div>
+        <figure className="f-proj__fig f-in">
+          <div className="f-proj__shot"><Thumb p={p} large /></div>
+          {p.caption && <figcaption className="f-proj__cap">{p.caption}</figcaption>}
+        </figure>
 
         <h2 className="f-proj__h f-in">About</h2>
         <p className="f-proj__p f-in">{p.about}</p>

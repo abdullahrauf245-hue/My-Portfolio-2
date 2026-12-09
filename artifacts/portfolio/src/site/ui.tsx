@@ -59,15 +59,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const wide = path === "/projects";
 
   return (
-    <div ref={root} className={path === "/" ? "folio" : centred ? `folio folio--sub folio--centred${wide ? " folio--wide" : ""}` : "folio folio--sub"}>
+    <div ref={root} className={path === "/" ? "folio folio--home" : centred ? `folio folio--sub folio--centred${wide ? " folio--wide" : ""}` : "folio folio--sub"}>
       <header className="f-nav-wrap">
         <nav className="f-nav" aria-label="Pages">
-          {NAV.map(({ href, label, Icon }) => {
+          {NAV.map(({ href, label, Icon, keep }) => {
             const here = path === href;
             const inside = here || (href !== "/" && path.startsWith(`${href}/`));
             return (
-            <Link key={href} href={href} aria-label={label} aria-current={here ? "page" : undefined} className={inside ? "is-active" : undefined}>
-              <Icon strokeWidth={2} /><span className="f-tip" aria-hidden="true">{label}</span>
+            <Link key={href} href={href} aria-current={here ? "page" : undefined} className={[inside && "is-active", keep && "is-kept"].filter(Boolean).join(" ") || undefined}>
+              <Icon strokeWidth={2} aria-hidden="true" /><span className="f-nav__label">{label}</span>
             </Link>
             );
           })}
@@ -88,7 +88,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </svg>
               <Flame fill="currentColor" style={{ position: "relative" }} />
             </div>
-            <p className="f-card__bio">Product Intern at ImagineArt and Data Science student at NUST. I build AI and full-stack products.</p>
+            <p className="f-card__bio">Based in Islamabad. Open to internships, freelance work and collaborations.</p>
             <div className="f-card__social">
               <a href={GH} target="_blank" rel="noreferrer" aria-label="GitHub"><SiGithub /></a>
               <a href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn"><FaLinkedin /></a>
@@ -151,7 +151,7 @@ export function ProjectsSection({ limit }: { limit?: number }) {
         {items.map((p) => (
           <Link key={p.slug} className="f-row f-in" href={`/projects/${p.slug}`}>
             <div className="f-row__thumb"><Thumb p={p} /></div>
-            <div className="f-row__body"><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p>{p.award && <p className="f-row__win">{p.award}</p>}</div>
+            <div className="f-row__body"><h3 className="f-row__name">{p.name}</h3><p className="f-row__sub">{p.sub}</p>{p.award && <p className="f-row__win">{p.award}</p>}<span className="f-row__cta">View case study</span></div>
             <ArrowUpRight className="f-row__arrow" aria-hidden="true" />
           </Link>
         ))}

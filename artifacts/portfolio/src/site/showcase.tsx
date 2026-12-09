@@ -9,7 +9,8 @@ import { Heading, Thumb } from "./ui";
    in the middle is full size and the ones beside it shrink back. On a screen big enough to
    show a whole card, the row holds still when it reaches the top of the screen, scrolling
    down moves it sideways, and after the last card the page scrolls on. On phones and short
-   screens it is a row you swipe. The other projects follow in a grid. */
+   screens it is a row you swipe. Above the row, a compact grid shows every featured project at a
+   glance, so nobody has to scroll through the row to compare them. The other projects follow in a grid. */
 
 const FEATURED = PROJECTS.filter((p) => p.featured);
 const OTHERS = PROJECTS.filter((p) => !p.featured);
@@ -140,6 +141,25 @@ export function ProjectsShowcase() {
     <section className="f-sec f-show" id="projects">
       <Heading top="Recent" dim="Projects" />
 
+      <div className="f-glance">
+        <ul className="f-glance__grid" aria-label="Featured projects at a glance">
+          {FEATURED.map((p) => (
+            <li key={p.slug} className="f-gl f-in">
+              <div className="f-gl__shot"><Thumb p={p} /></div>
+              <div className="f-gl__body">
+                <h3 className="f-gl__name">{p.name} <span className="dim">{p.kind}</span></h3>
+                <p className="f-gl__sub">{p.sub}</p>
+                {p.award && <p className="f-gl__win">{p.award}</p>}
+                <Link className="f-gl__link" href={`/projects/${p.slug}`}>
+                  View case study<span className="f-sr"> of {p.name}</span> <ArrowRight aria-hidden="true" />
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className="f-show__h f-in">Up <span className="dim">close</span></h3>
+      </div>
+
       <div ref={wrap} className={pinned ? "f-show__wrap is-pinned" : "f-show__wrap"}>
         <div ref={pin} className="f-show__pin">
           <div ref={track} className="f-show__track" role="group" aria-label="Featured projects" onKeyDown={onKey}>
@@ -156,7 +176,8 @@ export function ProjectsShowcase() {
                     <Chips p={p} />
                   </div>
                   <div className="f-fc__acts">
-                    {p.live && <a className="f-btn f-btn--solid" href={p.live} target="_blank" rel="noreferrer">Live site <ArrowUpRight aria-hidden="true" /></a>}
+                    <Link className="f-btn f-btn--solid" href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true" onClick={(e) => open(e, i)}>Case study <ArrowRight aria-hidden="true" /></Link>
+                    {p.live && <a className="f-btn" href={p.live} target="_blank" rel="noreferrer">Live site <ArrowUpRight aria-hidden="true" /></a>}
                     {p.demo && <a className="f-btn" href={p.demo} target="_blank" rel="noreferrer"><Play aria-hidden="true" /> Demo</a>}
                     {p.repo && <a className="f-btn" href={p.repo} target="_blank" rel="noreferrer"><SiGithub aria-hidden="true" /> Code</a>}
                   </div>
@@ -188,6 +209,7 @@ export function ProjectsShowcase() {
               <p className="f-pt__sub">{p.sub}</p>
               <Chips p={p} />
               <p className="f-pt__links">
+                <Link href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true">Case study <ArrowRight aria-hidden="true" /></Link>
                 {p.live && <a href={p.live} target="_blank" rel="noreferrer">Live site <ArrowUpRight aria-hidden="true" /></a>}
                 {p.repo && <a href={p.repo} target="_blank" rel="noreferrer"><SiGithub aria-hidden="true" /> Code</a>}
               </p>
