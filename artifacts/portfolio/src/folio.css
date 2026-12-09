@@ -4,7 +4,7 @@
   --orange: #f46c38;
   --lime: #c5ff41;
   --grey: #998f8f;
-  --dim: rgba(182, 180, 189, 0.2);
+  --dim: #7d7574; /* second line of headings: about 4:1 on --bg, still clearly quieter than white */
   --field: rgba(182, 180, 189, 0.2);
   min-height: 100vh;
   background: var(--bg);
@@ -21,17 +21,19 @@ html { scroll-behavior: smooth; background: #151312; }
 /* nav */
 .f-nav-wrap { position: absolute; top: 30px; left: 0; right: 0; display: flex; justify-content: center; z-index: 20; }
 .f-nav { display: flex; gap: 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); }
-.f-nav a { position: relative; display: grid; place-items: center; width: 40px; height: 32px; border-radius: 6px; transition: background .2s; }
+.f-nav a { position: relative; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 11px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #d9d4d4; transition: background .2s, color .2s; }
+.f-nav a:hover, .f-nav a.is-active { color: #fff; }
 .f-nav a:hover, .f-nav a:focus-visible { background: rgba(255, 255, 255, 0.06); }
 .f-nav a.is-active { background: rgba(255, 255, 255, 0.1); }
-.f-nav a svg { width: 20px; height: 20px; }
-.f-nav .f-tip {
-  position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -4px);
-  padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.1);
-  font-size: 12px; line-height: 12px; white-space: nowrap; opacity: 0; pointer-events: none;
-  transition: opacity .2s, transform .2s;
+.f-nav a svg { flex: none; width: 18px; height: 18px; }
+.f-nav a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* Phones: Projects and Experience keep their words; the rest shrink to icons (the name stays for screen readers). */
+@media (max-width: 600px) {
+  .f-nav { gap: 2px; padding: 6px 8px; }
+  .f-nav a { padding: 0 9px; font-size: 13px; }
+  .f-nav a:not(.is-kept) .f-nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.f-nav a:hover .f-tip, .f-nav a:focus-visible .f-tip { opacity: 1; transform: translate(-50%, 0); }
+.f-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* page grid */
 .f-page { max-width: 1180px; margin: 0 auto; padding: 160px 20px 0; display: flex; gap: 100px; align-items: flex-start; }
@@ -66,6 +68,10 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-hero .f-h { font-size: 110px; }
 .f-lead { margin-top: 18px; max-width: 460px; font-size: 18px; line-height: 1.4; color: var(--grey); }
 
+/* hero: main action, and the name and photo that lead on phones and tablets */
+.f-hero__acts { margin-top: 32px; }
+.f-hero__me { display: none; }
+
 /* stats */
 .f-stats { margin-top: 56px; display: flex; gap: 40px; }
 .f-stat b { display: block; font-size: 70px; line-height: 1.2; font-weight: 600; letter-spacing: -0.7px; }
@@ -87,7 +93,9 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-tile__title { margin-top: 32px; padding-right: 30px; }
 
 /* sections */
-.f-sec { padding-top: 100px; scroll-margin-top: 40px; }
+.f-sec { padding-top: 88px; scroll-margin-top: 40px; }
+.f-sec--tiles { padding-top: 56px; }
+.f-sec--tiles .f-tiles { margin-top: 0; }
 .f-right > .f-sec:first-child { padding-top: 0; } /* a section page starts level with the card */
 .f-list { margin-top: 40px; display: flex; flex-direction: column; }
 
@@ -99,6 +107,7 @@ html { scroll-behavior: smooth; background: #151312; }
 .f-row__thumb { flex: 0 0 216px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #26211f; }
 .f-row__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
 .f-row__body { padding-right: 28px; } /* keeps text clear of the arrow */
+.f-row__cta { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--orange); }
 .f-row__win { margin-top: 8px; font-size: 14px; line-height: 1.3; font-weight: 500; color: var(--lime); }
 .f-row:hover .f-row__thumb img { transform: scale(1.05); }
 .f-row__name { font-size: 26px; line-height: 1.2; font-weight: 600; }
@@ -195,7 +204,9 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
 .f-btn:hover, .f-btn:focus-visible { border-color: rgba(255, 255, 255, 0.55); }
 .folio .f-btn--solid { border-color: var(--orange); background: var(--orange); color: var(--bg); }
 .folio .f-btn--solid:hover { filter: brightness(1.08); border-color: var(--orange); }
-.f-proj__shot { margin-top: 40px; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #26211f; }
+.f-proj__fig { margin: 40px 0 0; }
+.f-proj__cap { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--grey); text-align: center; }
+.f-proj__shot { aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #26211f; }
 .f-proj__shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .f-proj__shot .f-mock { padding: 32px; font-size: 20px; }
 .f-proj__h { margin-top: 48px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); }
@@ -220,10 +231,32 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
 .folio--wide .f-right > .f-show { padding-left: 0; padding-right: 0; }
 .f-show > .f-h { padding: 0 20px; }
 
+/* featured projects at a glance, above the sideways row */
+.f-glance { max-width: 1180px; margin: 40px auto 0; padding: 0 20px; }
+.f-glance__grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.f-gl { display: flex; gap: 16px; padding: 12px; border-radius: 16px; background: #1c1918; border: 1px solid rgba(255, 255, 255, 0.06); text-align: left; }
+.f-gl__shot { flex: 0 0 132px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #26211f; }
+.f-gl__shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.f-gl__body { min-width: 0; display: flex; flex-direction: column; }
+.f-gl__name { font-size: 18px; line-height: 1.25; font-weight: 600; }
+.f-gl__name .dim { font-size: 14px; }
+.f-gl__sub { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--grey); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.f-gl__win { margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--lime); }
+.f-gl__link { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; width: fit-content; font-size: 14px; font-weight: 600; color: var(--orange); }
+.f-gl__link svg { width: 16px; height: 16px; transition: transform .25s; }
+.f-gl__link:hover svg, .f-gl__link:focus-visible svg { transform: translateX(3px); }
+.f-gl__link:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.f-glance .f-show__h { margin-top: 80px; }
+@media (max-width: 600px) {
+  .f-glance__grid { grid-template-columns: minmax(0, 1fr); }
+  .f-gl__shot { flex-basis: 104px; }
+  .f-glance .f-show__h { margin-top: 64px; }
+}
+
 /* Featured row. --cw is one card's width; the row's side padding lets the first and last cards
    sit in the middle. Pinned (.is-pinned), it holds still for 100vh while the script slides it,
    and a card is sized so the whole card and the arrows fit on screen. Otherwise it is a swipe row. */
-.f-show__wrap { position: relative; margin-top: 48px; }
+.f-show__wrap { position: relative; margin-top: 24px; }
 .f-show__pin { container-type: inline-size; }
 .f-show__track { --cw: min(820px, 84cqw); position: relative; display: flex; align-items: flex-start; gap: 40px; padding: 12px calc(50cqw - var(--cw) / 2) 20px; }
 .is-pinned .f-show__pin { position: sticky; top: 0; height: 100vh; overflow: clip; display: flex; flex-direction: column; justify-content: center; }
@@ -239,7 +272,7 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
 .f-fc:hover .f-fc__shot img { transform: scale(1.03); }
 .f-fc__meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: start; margin-top: 22px; padding: 0 4px; }
 .f-fc__name { font-size: 34px; line-height: 1.1; font-weight: 600; }
-.f-fc__name .dim, .f-pt__name .dim { color: rgba(255, 255, 255, 0.32); font-weight: 500; }
+.f-fc__name .dim, .f-pt__name .dim, .f-gl__name .dim { color: var(--dim); font-weight: 500; }
 .f-fc__sub { margin-top: 10px; max-width: 520px; font-size: 17px; line-height: 1.5; color: var(--grey); }
 .f-fc .f-chips, .f-pt .f-chips { margin-top: 14px; justify-content: flex-start; }
 .f-fc__acts { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; width: 168px; }
@@ -321,12 +354,19 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
   .f-more { margin-left: auto; margin-right: auto; }
   .f-contact { justify-content: center; }
   .folio--sub .f-left { display: none; } /* section pages open straight on their content */
+  /* Home: the name, role and the link to the work come first. The photo sits small beside the name,
+     so the big card would only repeat it. */
+  .folio--home .f-left { display: none; }
+  .f-hero__me { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+  .f-hero__me img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: 50% 10%; background: var(--orange); }
+  .f-hero__me p { font-size: 18px; font-weight: 600; }
+  .f-hero__acts { justify-content: center; }
   .f-proj__head { text-align: center; }
   .f-proj__head .f-chips, .f-proj__head .f-actions { justify-content: center; }
 }
 @media (max-width: 809px) {
   .f-nav-wrap { top: 20px; }
-  .f-page { padding-top: 100px; gap: 40px; }
+  .f-page { padding-top: 96px; gap: 40px; }
   .f-card__photo { width: 100%; aspect-ratio: 260 / 210; }
   .f-hero .f-h { font-size: 52px; }
   .f-h { font-size: 48px; }
@@ -336,7 +376,8 @@ html:has(.f-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; } /* the
   .f-stat span { font-size: 14px; }
   .f-tiles { grid-template-columns: 1fr; gap: 20px; margin-top: 60px; }
   .f-tile { height: 212px; }
-  .f-sec { padding-top: 80px; }
+  .f-sec { padding-top: 64px; }
+  .f-sec--tiles { padding-top: 40px; }
   .f-row { flex-direction: column; align-items: flex-start; }
   .f-row__thumb { flex: none; width: 100%; }
   .f-row__arrow { top: auto; bottom: 22px; }
