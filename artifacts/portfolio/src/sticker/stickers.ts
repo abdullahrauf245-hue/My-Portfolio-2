@@ -98,6 +98,11 @@ export const STICKERS: Sticker[] = [
     note: "Family business",
   }),
   {
+    id: "chat", title: "Ask me", tag: "AI chat · open model", x: 809, y: 355, w: 160, h: 160, shape: "circle", fs: 30,
+    glyph: "M8 6h40a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6H24l-10 6v-6H8a6 6 0 0 1-6-6v-4a6 6 0 0 1 6-6z",
+    bg: "#c6ff4a", fg: "#121212", panel: "", note: "", stack: "",
+  },
+  {
     id: "imagineart", title: "ImagineArt", tag: "product intern · now", x: 614, y: 555, w: 360, h: 140, shape: "pill", fs: 46, tfs: 14,
     bg: "#ffd23f", fg: "#121212",
     panel: "Product intern at ImagineArt (Vyro), an AI image and video platform. Half product, half engineering: I talk to users, work out what they need, then build and ship features with Claude Code and AI workflows.\n\nBefore this: ZEMT (frontend), FlyRank (UI/UX), Dev Weekends fellowship.",
