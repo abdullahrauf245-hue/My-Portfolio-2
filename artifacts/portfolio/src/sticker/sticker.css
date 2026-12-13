@@ -102,6 +102,29 @@ html, body { background: var(--s-ink); }
 .s-chip--l { background: var(--s-l); }
 .s-chip--w { background: #fff; }
 
+/* Chat (the "Ask me" sticker) */
+.s-chat { min-height: 0; }
+.s-chat__list { flex: 1; min-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.s-chat__msg { margin: 0; max-width: 88%; padding: 10px 14px; border-radius: 20px; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.s-chat__msg--bot { align-self: flex-start; background: #f0f0f0; border-bottom-left-radius: 6px; }
+.s-chat__msg--me { align-self: flex-end; background: var(--s-ink); color: #fff; border-bottom-right-radius: 6px; }
+.s-chat__msg a { color: inherit; font-weight: 600; }
+.s-chat__typing { display: flex; gap: 5px; padding: 14px; }
+.s-chat__typing span { width: 7px; height: 7px; border-radius: 50%; background: #8a8a8a; animation: s-dot 1s infinite ease-in-out; }
+.s-chat__typing span:nth-child(2) { animation-delay: .15s; }
+.s-chat__typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes s-dot { 0%, 80%, 100% { opacity: .3; translate: 0 0; } 40% { opacity: 1; translate: 0 -3px; } }
+.s-chat__err { margin: 0; font-size: 14px; color: #b42318; }
+.s-chat__sugs { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-chat__sug { border: 0; cursor: pointer; text-align: left; transition: background .2s; }
+.s-chat__sug:hover { background: var(--s-l); }
+.s-chat__form { display: flex; gap: 8px; align-items: center; }
+.s-chat__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.s-chat__form input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 2px solid var(--s-ink); border-radius: 999px; font: inherit; font-size: 15px; color: var(--s-ink); background: #fff; }
+.s-chat__form input:focus-visible { outline: 3px solid var(--s-l); outline-offset: 1px; }
+.s-chat__form .s-btn:disabled { opacity: .4; cursor: default; scale: 1; }
+.s-chat__note { margin: 0; font-size: 12px; color: #6b6b6b; }
+
 /* Buttons on white (s-btn) and on black (s-pill) */
 .s-btn { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border: 2px solid var(--s-ink); border-radius: 999px; background: #fff; color: var(--s-ink) !important; font-weight: 600; text-decoration: none; cursor: pointer; transition: scale .2s; }
 .s-btn:hover { scale: 1.04; }

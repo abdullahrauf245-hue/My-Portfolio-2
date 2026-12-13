@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { Link } from "wouter";
 import { CV, EMAIL, LINKEDIN, PROJECTS } from "@/site/data";
 import { STICKERS, projectOf, type Sticker } from "./stickers";
+import { Chat, type ChatMsg } from "./Chat";
 
 type Pos = Record<string, { x: number; y: number; z: number }>;
 type Drag = { id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; zoom: number };
@@ -23,6 +24,7 @@ export function Sheet() {
   const top = useRef(STICKERS.length + 1);
   const landTimer = useRef<number | undefined>(undefined);
   const aside = useRef<HTMLElement>(null);
+  const [chat, setChat] = useState<ChatMsg[]>([]);
 
   const peel = useCallback((id: string) => {
     top.current += 1;
@@ -99,7 +101,7 @@ export function Sheet() {
     x: 30 + Math.round(Math.random() * 780), y: 320 + Math.round(Math.random() * 230), z: p[s.id].z,
   }])));
 
-  const ids = STICKERS.map((s) => s.id);
+  const ids = STICKERS.filter((s) => s.id !== "chat").map((s) => s.id); // Prev/Next steps through the work, not the chat
   const step = (by: number) => {
     const i = sel ? ids.indexOf(sel) : -1;
     peel(ids[(i + by + ids.length) % ids.length]);
@@ -159,7 +161,7 @@ export function Sheet() {
               type="button"
               className={`s-stk${state}`}
               style={style}
-              aria-label={`Peel ${s.title}`}
+              aria-label={s.id === "chat" ? "Ask me anything: open the AI chat" : `Peel ${s.title}`}
               aria-pressed={sel === s.id}
               onPointerDown={(e) => down(s, e)}
               onPointerEnter={(e) => { if (!drag.current && e.pointerType === "mouse" && sel !== s.id) peel(s.id); }}
@@ -180,7 +182,7 @@ export function Sheet() {
       </div>
 
       <aside ref={aside} className="s-panel" aria-live="polite">
-        {cur ? <Peeled s={cur} no={ids.indexOf(cur.id) + 1} total={ids.length} back={() => setSel(null)} prev={() => step(-1)} next={() => step(1)} /> : <Intro />}
+        {cur?.id === "chat" ? <Chat msgs={chat} setMsgs={setChat} back={() => setSel(null)} /> : cur ? <Peeled s={cur} no={ids.indexOf(cur.id) + 1} total={ids.length} back={() => setSel(null)} prev={() => step(-1)} next={() => step(1)} /> : <Intro />}
       </aside>
     </div>
   );

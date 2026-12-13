@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
+import type { IncomingMessage, ServerResponse } from "http";
 import { readFileSync, mkdirSync, writeFileSync } from "fs";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -55,6 +56,34 @@ function projectPages(): Plugin {
   };
 }
 
+/* On Vercel, api/chat.ts runs as a serverless function. Locally (vite dev and vite preview)
+   this serves the same file at /api/chat, with OPENROUTER_API_KEY read from .env. */
+function localApi(): Plugin {
+  let load: ((file: string) => Promise<Record<string, unknown>>) | null = null;
+  const handle = async (req: IncomingMessage, res: ServerResponse) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const mod = load ? await load("/api/chat.ts") : await import("./api/chat.ts");
+    const fn = mod[req.method ?? "GET"] as ((r: Request) => Promise<Response>) | undefined;
+    if (!fn) { res.statusCode = 405; res.end(); return; }
+    const out = await fn(new Request("http://localhost/api/chat", {
+      method: req.method, headers: req.headers as Record<string, string>, body: chunks.length ? Buffer.concat(chunks) : undefined,
+    }));
+    res.statusCode = out.status;
+    out.headers.forEach((v, k) => res.setHeader(k, v));
+    res.end(Buffer.from(await out.arrayBuffer()));
+  };
+  const use = (server: { middlewares: ViteDevServer["middlewares"] }) => {
+    process.env.OPENROUTER_API_KEY ??= loadEnv("development", import.meta.dirname, "").OPENROUTER_API_KEY;
+    server.middlewares.use("/api/chat", (req, res) => { handle(req, res).catch(() => { res.statusCode = 500; res.end(); }); });
+  };
+  return {
+    name: "local-api",
+    configureServer(server) { load = (f) => server.ssrLoadModule(f); use(server); },
+    configurePreviewServer(server) { use(server); },
+  };
+}
+
 export default defineConfig({
   base: basePath,
   plugins: [
@@ -62,6 +91,7 @@ export default defineConfig({
     tailwindcss(),
     runtimeErrorOverlay(),
     projectPages(),
+    localApi(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
