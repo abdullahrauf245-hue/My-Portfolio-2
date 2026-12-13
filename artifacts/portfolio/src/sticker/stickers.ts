@@ -98,7 +98,7 @@ export const STICKERS: Sticker[] = [
     note: "Family business",
   }),
   {
-    id: "chat", title: "Ask me", tag: "AI chat · open model", x: 809, y: 355, w: 160, h: 160, shape: "circle", fs: 30,
+    id: "chat", title: "Ask me", tag: "AI chat", x: 819, y: 380, w: 135, h: 135, shape: "circle", fs: 28,
     glyph: "M8 6h40a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6H24l-10 6v-6H8a6 6 0 0 1-6-6v-4a6 6 0 0 1 6-6z",
     bg: "#c6ff4a", fg: "#121212", panel: "", note: "", stack: "",
   },
