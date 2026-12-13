@@ -3,7 +3,7 @@ import { usePageTitle } from "@/sticker/usePageTitle";
 import "@/sticker/sticker.css";
 
 export default function NotFound() {
-  usePageTitle("Not found | Muhammad Abdullah");
+  usePageTitle("Not found | Muhammad Abdullah", true);
   return (
     <main className="s-site s-404">
       <p className="s-contact__hand">this sticker fell off</p>
