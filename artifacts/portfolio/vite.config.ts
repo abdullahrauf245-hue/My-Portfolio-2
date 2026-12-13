@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
-import { PROJECTS, SITE_URL } from "./src/site/data";
+import { AWARDS, EMAIL, GH, JOBS, LINKEDIN, PROJECTS, SITE_URL, TOOLS, type Project } from "./src/site/data";
 
 const rawPort = process.env.PORT || "5173";
 const port = Number(rawPort);
@@ -32,7 +32,9 @@ function projectPages(): Plugin {
     apply: "build",
     closeBundle() {
       const outDir = path.resolve(import.meta.dirname, "dist/public");
-      const index = readFileSync(path.join(outDir, "index.html"), "utf8");
+      let index = readFileSync(path.join(outDir, "index.html"), "utf8");
+      writeFileSync(path.join(outDir, "index.html"), withContent(index, homeLd(), homeHtml()));
+      writeFileSync(path.join(outDir, "sitemap.xml"), sitemap());
       mkdirSync(path.join(outDir, "projects"), { recursive: true });
       for (const p of PROJECTS) {
         const url = `${SITE_URL}/projects/${p.slug}`;
@@ -50,10 +52,95 @@ function projectPages(): Plugin {
         html = set(html, tag("name", "twitter:title"), title);
         html = set(html, tag("name", "twitter:description"), p.sub);
         html = set(html, tag("name", "twitter:image"), image);
-        writeFileSync(path.join(outDir, "projects", `${p.slug}.html`), html);
+        writeFileSync(path.join(outDir, "projects", `${p.slug}.html`), withContent(html, projectLd(p), projectHtml(p)));
       }
     },
   };
+}
+
+/* Search engines: every page's HTML also carries its text and links inside #root (React replaces
+   them when it starts, so visitors see the app) and JSON-LD saying who the site is about and what
+   each project is. Crawlers that don't run JavaScript then still see the content. */
+const PERSON_ID = `${SITE_URL}/#person`;
+const h = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const ld = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+function person() {
+  return {
+    "@type": "Person", "@id": PERSON_ID, name: "Muhammad Abdullah", url: `${SITE_URL}/`, image: `${SITE_URL}/me.webp`, email: `mailto:${EMAIL}`,
+    jobTitle: "Product Intern", worksFor: { "@type": "Organization", name: "ImagineArt (Vyro)", url: "https://www.imagine.art" },
+    alumniOf: [{ "@type": "CollegeOrUniversity", name: "National University of Sciences and Technology (NUST)", address: "Islamabad, Pakistan" }],
+    address: { "@type": "PostalAddress", addressLocality: "Islamabad", addressCountry: "PK" },
+    knowsAbout: ["Artificial intelligence", "Web development", "Data science", ...TOOLS.map((t) => t.name)],
+    award: AWARDS.filter((a) => a.meta === "Hackathon" || a.meta === "District topper").map((a) => a.title),
+    sameAs: [LINKEDIN, GH],
+  };
+}
+
+function homeLd() {
+  return ld({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: `${SITE_URL}/`, name: "Muhammad Abdullah", inLanguage: "en", publisher: { "@id": PERSON_ID } },
+      { "@type": "ProfilePage", "@id": `${SITE_URL}/#page`, url: `${SITE_URL}/`, name: "Muhammad Abdullah | AI and web developer", isPartOf: { "@id": `${SITE_URL}/#site` }, mainEntity: { "@id": PERSON_ID } },
+      person(),
+      { "@type": "ItemList", name: "Projects", itemListElement: PROJECTS.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/projects/${p.slug}`, name: p.name })) },
+    ],
+  });
+}
+
+function projectLd(p: Project) {
+  const url = `${SITE_URL}/projects/${p.slug}`;
+  return ld({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CreativeWork", "@id": `${url}#work`, url, name: p.name, headline: p.sub, description: p.about, genre: p.kind,
+        image: `${SITE_URL}/og/${p.slug}.jpg`, keywords: p.stack.join(", "), author: { "@id": PERSON_ID, "@type": "Person", name: "Muhammad Abdullah", url: `${SITE_URL}/` },
+        ...(p.award ? { award: p.award } : {}),
+        sameAs: [p.live, p.repo].filter(Boolean),
+      },
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Muhammad Abdullah", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Projects", item: `${SITE_URL}/projects` },
+        { "@type": "ListItem", position: 3, name: p.name, item: url },
+      ] },
+    ],
+  });
+}
+
+const projectLinks = () => `<ul>${PROJECTS.map((p) => `<li><a href="/projects/${p.slug}">${h(p.name)}</a>: ${h(p.sub)}</li>`).join("")}</ul>`;
+
+function homeHtml() {
+  return `<main><h1>Muhammad Abdullah</h1>
+<p>Product intern at ImagineArt. AI and web developer, BS Data Science at NUST Islamabad.</p>
+<h2>Projects</h2>${projectLinks()}
+<h2>Experience</h2><ul>${JOBS.map((j) => `<li><strong>${h(j.name)}</strong> (${h(j.date)}): ${h(j.sub)}</li>`).join("")}</ul>
+<h2>Awards and education</h2><ul>${AWARDS.map((a) => `<li><strong>${h(a.title)}</strong> (${h(a.date)}): ${h(a.sub)}</li>`).join("")}</ul>
+<h2>Tools</h2><p>${TOOLS.map((t) => h(t.name)).join(", ")}</p>
+<h2>Contact</h2><p><a href="mailto:${EMAIL}">${EMAIL}</a> · <a href="${LINKEDIN}">LinkedIn</a> · <a href="${GH}">GitHub</a> · <a href="/Muhammad_Abdullah_CV.pdf">CV</a></p></main>`;
+}
+
+function projectHtml(p: Project) {
+  return `<main><p><a href="/">Muhammad Abdullah</a> / <a href="/projects">Projects</a></p>
+<h1>${h(p.name)}</h1><p>${h(p.sub)}</p>
+${p.award ? `<p>${h(p.award)}</p>` : ""}<h2>About</h2><p>${h(p.about)}</p>
+${p.role ? `<h2>My part</h2><p>${h(p.role)}</p>` : ""}
+${p.points ? `<h2>What it does</h2><ul>${p.points.map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
+<h2>Built with</h2><p>${p.stack.map(h).join(", ")}</p>
+<p>${[p.live && `<a href="${h(p.live)}">Live site</a>`, p.demo && `<a href="${h(p.demo)}">Demo</a>`, p.repo && `<a href="${h(p.repo)}">Code</a>`].filter(Boolean).join(" · ")}</p>
+<h2>More projects</h2>${projectLinks()}</main>`;
+}
+
+function withContent(html: string, json: string, body: string) {
+  if (!html.includes('<div id="root"></div>')) throw new Error("projectPages: index.html has no empty #root");
+  return html.replace("</head>", `  ${json}\n</head>`).replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+}
+
+function sitemap() {
+  const day = new Date().toISOString().slice(0, 10);
+  const urls = [`${SITE_URL}/`, ...PROJECTS.map((p) => `${SITE_URL}/projects/${p.slug}`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`;
 }
 
 /* On Vercel, api/chat.ts runs as a serverless function. Locally (vite dev and vite preview)
