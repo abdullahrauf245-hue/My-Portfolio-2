@@ -2,12 +2,10 @@ import { Redirect, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useEffect, useState, createContext, useContext, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, createContext, useContext } from "react";
 import Home from "@/pages/Home";
-import { AwardsPage, ExperiencePage, ProjectsPage, ToolsPage } from "@/pages/sections";
 import ProjectPage from "@/pages/project";
 import NotFound from "@/pages/not-found";
-import { Layout } from "@/site/ui";
 import { PROJECTS } from "@/site/data";
 
 const queryClient = new QueryClient();
@@ -28,36 +26,46 @@ export function useTheme() {
   return context;
 }
 
-const PAGES: Record<string, ComponentType> = {
-  "/": Home,
-  "/projects": ProjectsPage,
-  "/experience": ExperiencePage,
-  "/tools": ToolsPage,
-  "/awards": AwardsPage,
+/* Every section lives on the home page now. These paths open it at that section,
+   so old links (and the old /projects, /experience... pages) still land in the right place. */
+const SECTIONS: Record<string, string> = {
+  "/projects": "projects",
+  "/experience": "experience",
+  "/tools": "tools",
+  "/awards": "awards",
+  "/skills": "tools",
+  "/education": "awards",
+  "/activity": "github",
 };
 
-/* Paths from the old one-page site, sent to the page that now holds that section. */
+/* Paths from the old one-page site that now mean the top of the home page. */
 const MOVED: Record<string, string> = {
   "/overview": "/",
   "/about": "/",
-  "/activity": "/",
-  "/skills": "/tools",
-  "/education": "/awards",
 };
 
-/* The layout (nav and profile card) stays mounted; only the page inside it changes. */
+/* A new page starts at the top; the first load keeps the browser's own scroll position. */
+function useScrollTopOnChange(key: string) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [key]);
+}
+
 function Router() {
   const [path] = useLocation();
+  useScrollTopOnChange(path);
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   const target = MOVED[clean] ?? (clean !== path ? clean : null);
   if (target) return <Redirect to={target} replace />;
 
-  const Page = PAGES[path];
-  if (Page) return <Layout><Page key={path} /></Layout>;
+  if (path === "/") return <Home />;
+  if (SECTIONS[path]) return <Home key={path} section={SECTIONS[path]} />;
 
   const slug = path.match(/^\/projects\/([^/]+)$/)?.[1];
   const project = PROJECTS.find((p) => p.slug === slug);
-  if (project) return <Layout><ProjectPage key={path} project={project} /></Layout>;
+  if (project) return <ProjectPage key={path} project={project} />;
 
   return <NotFound />;
 }

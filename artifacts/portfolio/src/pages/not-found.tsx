@@ -1,18 +1,15 @@
-import "../folio.css";
+import { Link } from "wouter";
+import { usePageTitle } from "@/sticker/usePageTitle";
+import "@/sticker/sticker.css";
 
 export default function NotFound() {
+  usePageTitle("Not found | Muhammad Abdullah");
   return (
-    <div className="folio" style={{ display: "grid", placeItems: "center", padding: "40px 20px" }}>
-      <main style={{ textAlign: "center" }}>
-        <h1 className="f-h" style={{ fontSize: "clamp(56px, 12vw, 110px)" }}>
-          <span>404</span>
-          <span className="dim">Not found</span>
-        </h1>
-        <p className="f-lead" style={{ margin: "18px auto 0" }}>This page does not exist. The portfolio is one page away.</p>
-        <a href="/" className="f-btn f-btn--solid" style={{ marginTop: 32 }}>
-          Back to the portfolio
-        </a>
-      </main>
-    </div>
+    <main className="s-site s-404">
+      <p className="s-contact__hand">this sticker fell off</p>
+      <h1>404</h1>
+      <p>This page does not exist. The portfolio is one click away.</p>
+      <Link className="s-pill s-pill--solid s-pill--lg" href="/">Back to the portfolio</Link>
+    </main>
   );
 }
