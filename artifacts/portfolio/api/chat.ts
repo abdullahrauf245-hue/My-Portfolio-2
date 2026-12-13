@@ -2,7 +2,7 @@
    site's own data (src/site/data.ts) through a free open-source model on OpenRouter.
    The key lives only on the server: OPENROUTER_API_KEY in Vercel's environment variables
    (and in artifacts/portfolio/.env for local dev, which git ignores). */
-import { AWARDS, EMAIL, GH, JOBS, LINKEDIN, PROJECTS, SITE_URL, TOOLS } from "../src/site/data";
+import { AWARDS, EMAIL, GH, JOBS, LINKEDIN, PROJECTS, SITE_URL, TOOLS } from "../src/site/data.js";
 
 /* Free open models, tried in order: free models are often rate-limited, so on any failure the next one gets the question. */
 const MODELS = ["nvidia/nemotron-3.5-lightning:free", "google/gemma-4-26b-a4b-it:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"];
