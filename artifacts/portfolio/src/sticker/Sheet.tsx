@@ -121,7 +121,7 @@ export function Sheet() {
         </header>
         <div className="s-head s-intro">
           <h1>Hi, I’m Abdullah.</h1>
-          <p>Product intern at <b className="s-y">ImagineArt</b>. AI and web developer, Data Science at NUST. Every sticker below is something I built. <b className="s-hover">Hover one to peel it.</b><b className="s-touch">Tap one to open it.</b></p>
+          <p>Muhammad Abdullah: product intern at <b className="s-y">ImagineArt</b>, AI and web developer, BS Data Science at NUST Islamabad. Every sticker below is something I built. <b className="s-hover">Hover one to peel it.</b><b className="s-touch">Tap one to open it.</b></p>
         </div>
 
         <div className="s-head s-stats">
@@ -144,7 +144,7 @@ export function Sheet() {
 
         <button type="button" className="s-me" aria-label="About Abdullah" onPointerEnter={() => { if (!drag.current) setSel(null); }} onFocus={() => setSel(null)} onClick={() => setSel(null)}>
           <span className="s-me__shadow" aria-hidden="true" />
-          <img src="/me-cutout.png" alt="Muhammad Abdullah" width={351} height={560} draggable={false} />
+          <img src="/me-cutout.webp" alt="Muhammad Abdullah, AI and web developer" fetchPriority="high" width={351} height={560} draggable={false} />
         </button>
 
         {STICKERS.map((s) => {
@@ -161,7 +161,6 @@ export function Sheet() {
               type="button"
               className={`s-stk${state}`}
               style={style}
-              aria-label={s.id === "chat" ? "Ask me anything: open the AI chat" : `Peel ${s.title}`}
               aria-pressed={sel === s.id}
               onPointerDown={(e) => down(s, e)}
               onPointerEnter={(e) => { if (!drag.current && e.pointerType === "mouse" && sel !== s.id) peel(s.id); }}

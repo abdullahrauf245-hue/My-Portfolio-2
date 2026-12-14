@@ -71,7 +71,7 @@ html, body { background: var(--s-ink); }
 .s-stk__in { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; pointer-events: none; }
 .s-stk__urdu { font-family: "Noto Nastaliq Urdu", serif; font-size: 18px; line-height: 1.5; }
 .s-stk__title { font-family: var(--s-head); line-height: .9; font-weight: 800; letter-spacing: -.03em; text-transform: uppercase; }
-.s-stk__tag { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.s-stk__tag { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 @keyframes s-hov { to { transform: scale(1.06); } }
 @keyframes s-land { 0% { transform: scale(1.1); } 45% { transform: scale(.93, 1.05); } 100% { transform: scale(1); } }
 @keyframes s-peel { 0% { transform: none; } 35% { transform: translateY(-18px) scale(1.14); } 100% { transform: translateY(-10px) scale(1.08); } }
