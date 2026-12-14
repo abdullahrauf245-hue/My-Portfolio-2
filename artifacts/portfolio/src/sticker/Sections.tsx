@@ -93,7 +93,7 @@ export function Tools() {
 
 /* The badge text for each award in data.ts, in the same order, with its colour. */
 const BADGES = [
-  { big: "1st of 101", sub: "Capital Youth Expo, Innovation Sprint, with Khabardar", bg: "#ffd23f" },
+  { big: "1st of 101", sub: "Capital Youth Expo, Project Round, with Khabardar", bg: "#ffd23f" },
   { big: "BS Data Science", sub: "NUST Islamabad. Algorithms, AI, networks, databases.", bg: "#c6ff4a" },
   { big: "1069 / 1200", sub: "Intermediate (FSc), Punjab College", bg: "#ff8fc7" },
   { big: "District topper", sub: "Matric, District Public School Chakwal. 1059 of 1100.", bg: "#ff9a1f" },
