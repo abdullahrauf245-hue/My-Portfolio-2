@@ -215,7 +215,7 @@ export const TOOLS: Tool[] = [
 ];
 
 export const AWARDS: Award[] = [
-  { title: "Won 1st of 101 teams at the Capital Youth Expo", sub: "Khabardar, a flood warning site that scores single houses from river forecasts, won the Innovation Sprint.", date: "Dec 2026", meta: "Hackathon" },
+  { title: "Won 1st of 101 teams at the Capital Youth Expo", sub: "Khabardar, a flood warning site that scores single houses from river forecasts, won the Project Round of the CYE 2026 hackathon.", date: "Dec 2026", meta: "Hackathon" },
   { title: "BS Data Science, NUST Islamabad", sub: "Algorithms, AI, networks, security and databases.", date: "2025 - 2029", meta: "Degree" },
   { title: "Intermediate, Punjab College", sub: "Scored 1069 out of 1200.", date: "2023 - 2025", meta: "FSc" },
   { title: "Matriculation, District Public School Chakwal", sub: "Scored 1059 out of 1100 and topped the district.", date: "2023", meta: "District topper" },
