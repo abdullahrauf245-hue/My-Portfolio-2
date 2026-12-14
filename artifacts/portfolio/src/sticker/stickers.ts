@@ -12,7 +12,7 @@ export const COLORS: Record<string, { bg: string; fg: string }> = {
   "nust-pulse": { bg: "#dcdcfb", fg: "#3730a3" },
   "nust-cafe": { bg: "#b4520f", fg: "#ffffff" },
   "studysnap": { bg: "#f4f2ec", fg: "#1f2937" },
-  "kidney-dbms": { bg: "#ff3434", fg: "#ffffff" },
+  "kidney-dbms": { bg: "#e02424", fg: "#ffffff" },
 };
 
 export const colorOf = (p: Project) => COLORS[p.slug] ?? { bg: "#ffd23f", fg: "#121212" };
