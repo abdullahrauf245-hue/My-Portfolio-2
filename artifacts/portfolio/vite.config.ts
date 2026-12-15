@@ -112,7 +112,7 @@ function projectLd(p: Project) {
 const projectLinks = () => `<ul>${PROJECTS.map((p) => `<li><a href="/projects/${p.slug}">${h(p.name)}</a>: ${h(p.sub)}</li>`).join("")}</ul>`;
 
 function homeHtml() {
-  return `<main><h1>Muhammad Abdullah</h1>
+  return `<main class="prerender"><h1>Muhammad Abdullah</h1>
 <p>Product intern at ImagineArt. AI and web developer, BS Data Science at NUST Islamabad.</p>
 <h2>Projects</h2>${projectLinks()}
 <h2>Experience</h2><ul>${JOBS.map((j) => `<li><strong>${h(j.name)}</strong> (${h(j.date)}): ${h(j.sub)}</li>`).join("")}</ul>
@@ -122,7 +122,7 @@ function homeHtml() {
 }
 
 function projectHtml(p: Project) {
-  return `<main><p><a href="/">Muhammad Abdullah</a> / <a href="/projects">Projects</a></p>
+  return `<main class="prerender"><p><a href="/">Muhammad Abdullah</a> / <a href="/projects">Projects</a></p>
 <h1>${h(p.name)}</h1><p>${h(p.sub)}</p>
 ${p.award ? `<p>${h(p.award)}</p>` : ""}<h2>About</h2><p>${h(p.about)}</p>
 ${p.role ? `<h2>My part</h2><p>${h(p.role)}</p>` : ""}
