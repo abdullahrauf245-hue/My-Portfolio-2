@@ -128,6 +128,17 @@
     font-weight: 600;
     line-height: 1.4;
   }
+  #top .slow {
+    margin: 14px 0 0;
+    padding: 7px 14px;
+    border-radius: 12px;
+    background: #ff8552;
+    color: #10293a;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-shadow: none;
+  }
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -475,6 +486,11 @@
     #contact .btn {
       padding: 0 12px;
     }
+    #top .slow {
+      margin: 10px 0 0;
+      padding: 4px 10px;
+      font-size: 14px;
+    }
     #top .btn:not(.main, :hover),
     #contact .btn:not(:hover) {
       background: var(--tint);
@@ -482,6 +498,7 @@
   }
   /* No WebGL: a plain page with the same words. */
   &.flat canvas,
+  &.flat .slow,
   &.flat #flood {
     display: none;
   }
