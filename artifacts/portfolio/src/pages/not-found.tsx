@@ -1,15 +1,23 @@
 import { Link } from "wouter";
-import { usePageTitle } from "@/sticker/usePageTitle";
-import "@/sticker/sticker.css";
+import { usePageTitle } from "@/site/usePageTitle";
+import { useDaylight } from "@/town/daylight";
+import "@/town/theme.css";
+import "@/town/pages.css";
 
 export default function NotFound() {
   usePageTitle("Not found | Muhammad Abdullah", true);
+  const { night, toggle } = useDaylight();
   return (
-    <main className="s-site s-404">
-      <p className="s-contact__hand">this sticker fell off</p>
-      <h1>404</h1>
-      <p>This page does not exist. The portfolio is one click away.</p>
-      <Link className="s-pill s-pill--solid s-pill--lg" href="/">Back to the portfolio</Link>
-    </main>
+    <div className={night ? "town night page" : "town page"}>
+      <header className="bar">
+        <Link className="btn me" href="/">Abdullah</Link>
+        <button type="button" className="btn" onClick={toggle} aria-label={night ? "Switch to day" : "Switch to night"}>{night ? "Day" : "Night"}</button>
+      </header>
+      <main>
+        <h1>This page isn't in the town.</h1>
+        <p className="lead">Error 404. The link may be old or mistyped.</p>
+        <div className="row"><Link className="btn main" href="/">Back to the town</Link></div>
+      </main>
+    </div>
   );
 }
