@@ -228,8 +228,8 @@ export function startTown(root: HTMLElement): Town {
           from = s.e.offsetTop + parseFloat(css.paddingTop);
         card.style.top = `${top}px`;
         s.long = top < rest;
-        // A long card uses up the room it is held in, so give it some more to stay at its end.
-        s.e.style.minHeight = s.long ? `${parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + n + h * 0.4}px` : "";
+        // Hold it for one or two clicks of a mouse wheel: longer feels stuck.
+        s.e.style.minHeight = `${parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + n + 160}px`;
         s.s0 = from - rest;
         s.s1 = Math.max(s.s0, s.e.offsetTop + s.e.offsetHeight - parseFloat(css.paddingBottom) - n - top);
         // The building stands in the middle of the screen, or as near to it as the card leaves room for.
@@ -261,7 +261,7 @@ export function startTown(root: HTMLElement): Town {
     oy = 0,
     far = 0,
     near = 30,
-    lag = 0.26;
+    lag = 0.15;
   // Each value follows its goal like a weight on a spring: it starts gently as well as stopping gently.
   const at = new Float64Array(9),
     speed = new Float64Array(9);
@@ -313,7 +313,7 @@ export function startTown(root: HTMLElement): Town {
     } else {
       const lift = Math.min(8, Math.max(0, p0.distanceTo(pos) - 12) * 0.2); // a long flight goes over the roofs
       follow([p0.x, p0.y + lift, p0.z, ...t0.toArray(), x, y, r], dt);
-      lag += (0.26 - lag) * (1 - Math.exp(-dt * 0.7));
+      lag += (0.15 - lag) * (1 - Math.exp(-dt * 1.5));
     }
     pos.fromArray(at);
     tgt.fromArray(at, 3);
@@ -461,8 +461,8 @@ export function startTown(root: HTMLElement): Town {
       gliding = null;
       scrollTo({ top: s.s0, behavior: "instant" });
       if (!calm && !quick) {
-        lag = 0.55;
-        s.e.firstElementChild!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], 1300);
+        lag = 0.3;
+        s.e.firstElementChild!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], 750);
       }
     }
     s.e.tabIndex = -1;
@@ -494,12 +494,14 @@ export function startTown(root: HTMLElement): Town {
   let gliding: { from: number; to: number; t: number; time: number } | null = null,
     was = scrollY,
     down = true,
-    rested = scrollY;
+    rested = scrollY,
+    landed = 0,
+    turned = 0;
   const here = () => stops.findLastIndex((s) => scrollY > s.s0 - 3);
   function glide(to: number) {
     const from = scrollY;
     rested = to;
-    gliding = { from, to, t: 0, time: Math.min(1.7, 0.7 + Math.abs(to - from) / 1100) };
+    gliding = { from, to, t: 0, time: Math.min(0.85, 0.35 + Math.abs(to - from) / 2200) };
   }
   // Lands a little inside the stop, so a small nudge back does not leave it again.
   const next = (n: number) => glide(stops[n].s0 + (stops[n].long ? 0 : Math.min(40, (stops[n].s1 - stops[n].s0) / 4)));
@@ -510,7 +512,10 @@ export function startTown(root: HTMLElement): Town {
     g.t = Math.min(1, g.t + dt / g.time);
     const u = g.t < 0.5 ? 4 * g.t ** 3 : 1 - (2 - 2 * g.t) ** 3 / 2;
     scrollTo({ top: mix(g.from, g.to, u), behavior: "instant" });
-    if (g.t == 1) gliding = null;
+    if (g.t == 1) {
+      gliding = null;
+      landed = performance.now();
+    }
   }
   addEventListener(
     "wheel",
@@ -519,9 +524,16 @@ export function startTown(root: HTMLElement): Town {
       const d = e.deltaY * (e.deltaMode == 1 ? 40 : e.deltaMode == 2 ? h : 1);
       if (gliding) {
         // More of the same scroll is what the glide is already doing; the other way stops it.
-        if (d > 0 == gliding.to > gliding.from) return e.preventDefault();
+        if (d > 0 == gliding.to > gliding.from) {
+          turned = e.timeStamp;
+          return e.preventDefault();
+        }
         gliding = null;
       }
+      // A trackpad keeps rolling after the fingers lift; that must not carry on to the stop after.
+      const rolling = e.timeStamp - turned < 90 && performance.now() - landed < (Math.abs(d) < 60 ? 2000 : 350); // small steps are a trackpad
+      turned = e.timeStamp;
+      if (rolling) return e.preventDefault();
       const n = here(),
         s = stops[n];
       if (d > 0 && stops[n + 1] && scrollY + d > s.s1 + 2) {

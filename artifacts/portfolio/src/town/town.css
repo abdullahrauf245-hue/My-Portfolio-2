@@ -93,7 +93,7 @@
     pointer-events: none;
   }
   section {
-    min-height: 160vh;
+    min-height: 100vh;
     display: flex;
     align-items: flex-start;
     padding: 22vh max(16px, 4vw);
