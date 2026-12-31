@@ -1,79 +1,92 @@
+import type { CSSProperties } from "react";
 import { Link } from "wouter";
-import { PROJECTS, type Project } from "@/site/data";
-import { Contact } from "@/sticker/Sections";
-import { colorOf } from "@/sticker/stickers";
-import { usePageTitle } from "@/sticker/usePageTitle";
-import "@/sticker/sticker.css";
+import { CV, EMAIL, LINKEDIN, PROJECTS, type Project } from "@/site/data";
+import { usePageTitle } from "@/site/usePageTitle";
+import { COLOR } from "@/town/colors";
+import { useDaylight } from "@/town/daylight";
+import "@/town/theme.css";
+import "@/town/pages.css";
 
 /* One project's page at /projects/<slug>: what it is, my part, links to the live site and the code. */
 export default function ProjectPage({ project: p }: { project: Project }) {
   usePageTitle(`${p.name} | Muhammad Abdullah`);
+  const { night, toggle } = useDaylight();
   const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
-  const c = colorOf(p);
-  const nc = colorOf(next);
   /* One main action per project: the live site if there is one, else the demo, else the code. */
   const primary = p.live ? "live" : p.demo ? "demo" : "repo";
-  const cls = (k: string) => (k === primary ? "s-pill s-pill--solid s-pill--lg" : "s-pill s-pill--lg");
+  const cls = (k: string) => (k === primary ? "btn main" : "btn");
 
   return (
-    <div className="s-site">
-      <header className="s-bar">
-        <Link className="s-bar__logo" href="/">abdullah<span>.</span></Link>
-        <Link className="s-pill" href="/#projects">All projects</Link>
+    <div className={night ? "town night page" : "town page"} style={{ "--project": COLOR[p.slug] } as CSSProperties}>
+      <header className="bar">
+        <Link className="btn me" href="/">Abdullah</Link>
+        <button type="button" className="btn" onClick={toggle} aria-label={night ? "Switch to day" : "Switch to night"}>{night ? "Day" : "Night"}</button>
+        <Link className="btn" href={`/#${p.slug}`}>See it in the town</Link>
       </header>
 
-      <article className="s-case">
-        <header className="s-case__head">
-          <span className="s-case__kind" style={{ background: c.bg, color: c.fg }}>{p.kind}</span>
-          <h1>{p.name}</h1>
-          <p className="s-case__lead">{p.sub}</p>
-          {(p.award || p.team || p.course) && (
-            <p className="s-case__chips">
-              {p.award && <span className="s-chip s-chip--y">{p.award}</span>}
-              {p.team && <span className="s-chip s-chip--w">Team project</span>}
-              {p.course && <span className="s-chip s-chip--w">{p.course}</span>}
-            </p>
-          )}
-          <div className="s-case__acts">
-            {p.live && <a className={cls("live")} href={p.live} target="_blank" rel="noreferrer">Live site</a>}
-            {p.demo && <a className={cls("demo")} href={p.demo} target="_blank" rel="noreferrer">Demo video</a>}
-            {p.repo && <a className={cls("repo")} href={p.repo} target="_blank" rel="noreferrer">Code on GitHub</a>}
-          </div>
-        </header>
-
-        <figure className="s-case__fig">
-          {p.img
-            ? <img src={`/work/large/${p.img}.webp`} alt={`${p.name} screenshot`} />
-            : <div className="s-case__mock" style={{ background: c.bg, color: c.fg }}>{p.name}</div>}
-          {p.caption && <figcaption>{p.caption}</figcaption>}
-        </figure>
-
-        <div className="s-case__body">
-          <h2>About</h2>
-          <p>{p.about}</p>
-
-          {p.role && <>
-            <h2>My part</h2>
-            <p>{p.role}</p>
-          </>}
-
-          {p.points && <>
-            <h2>What it does</h2>
-            <ul className="s-case__list">{p.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-          </>}
-
-          <h2>Built with</h2>
-          <ul className="s-case__stack">{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>
+      <main>
+        <h1>{p.name}</h1>
+        <p className="lead">{p.sub}</p>
+        <ul className="chips">
+          <li><i />{p.kind}</li>
+          {p.award && <li className="win">{p.award}</li>}
+          {p.team && <li>Team project</li>}
+          {p.course && <li>{p.course}</li>}
+        </ul>
+        <div className="row">
+          {p.live && <a className={cls("live")} href={p.live} target="_blank" rel="noreferrer">Live site</a>}
+          {p.demo && <a className={cls("demo")} href={p.demo} target="_blank" rel="noreferrer">Demo video</a>}
+          {p.repo && <a className={cls("repo")} href={p.repo} target="_blank" rel="noreferrer">Code on GitHub</a>}
         </div>
 
-        <Link className="s-next" href={`/projects/${next.slug}`}>
-          <span className="s-next__dot" style={{ background: nc.bg, color: nc.fg }}>
-            {next.img ? <img src={`/work/${next.img}.webp`} alt="" loading="lazy" /> : next.name.slice(0, 1)}
-          </span>
-          <span><small>Next project</small><b>{next.name}</b></span>
+        {p.img ? (
+          <figure className="card shot">
+            <img src={`/work/large/${p.img}.webp`} alt={`${p.name} screenshot`} width={1440} height={900} />
+            {p.caption && <figcaption>{p.caption}</figcaption>}
+          </figure>
+        ) : (
+          /* No screenshot: the project's building with its name on the sign. */
+          <div className="card house" aria-hidden="true">
+            <div className="roof" />
+            <div className="walls"><b>{p.name}</b><span /><span /><span /></div>
+          </div>
+        )}
+
+        <div className="cols">
+          <section className="card in">
+            <h2>About</h2>
+            <p>{p.about}</p>
+            {p.points && <>
+              <h2>What it does</h2>
+              <ul className="points">{p.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+            </>}
+          </section>
+          <section className="card in">
+            {p.role && <>
+              <h2>My part</h2>
+              <p>{p.role}</p>
+            </>}
+            <h2>Built with</h2>
+            <ul className="stack">{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>
+          </section>
+        </div>
+
+        <Link className="card next" href={`/projects/${next.slug}`}>
+          {next.img
+            ? <img src={`/work/${next.img}.webp`} alt="" width={1440} height={900} loading="lazy" />
+            : <i style={{ background: COLOR[next.slug] }} />}
+          <span>Next project<b>{next.name}</b></span>
         </Link>
-      </article>
-      <Contact />
+
+        <section className="contact">
+          <h2>Get in touch</h2>
+          <a className="mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <div className="row">
+            <a className="btn" href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>
+            <a className="btn" href={CV} download>Download my CV</a>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

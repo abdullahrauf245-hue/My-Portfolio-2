@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import "@fontsource-variable/gabarito";
 import "./index.css";
 import { loadContributions } from "./site/contributions";
 
