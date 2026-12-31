@@ -139,17 +139,18 @@ export function Town({ section }: { section?: string }) {
   return (
     <div ref={root} className={`town home${night ? " night" : ""}${flat ? " flat" : ""}`}>
       <canvas id="c" aria-hidden="true" />
-      <div id="names" aria-hidden="true" hidden />
+      <div id="names" aria-hidden="true" />
       <header>
         <a className="me btn" href="#top">Abdullah</a>
         <button type="button" className="btn sky" onClick={toggle} aria-label={night ? "Switch to day" : "Switch to night"}>{night ? "Day" : "Night"}</button>
         <a className="btn hide" href="#work">Experience</a>
         <details id="map" ref={map}>
-          <summary className="btn">All projects</summary>
+          <summary className="btn"><span className="hide">All projects</span><span className="phone">Menu</span></summary>
           <nav aria-label="Projects" onClick={() => { map.current!.open = false; }}>
             {PROJECTS.map((p) => <a key={p.slug} href={`#${p.slug}`}><i style={{ background: COLOR[p.slug] }} />{p.name}</a>)}
             <a className="phone" href="#work">Experience</a>
             <a className="phone" href="#contact">Contact</a>
+            <button type="button" className="phone" onClick={() => setAsking(true)}>Ask me</button>
           </nav>
         </details>
         <button type="button" className="btn hide" onClick={() => setAsking(true)}>Ask me</button>

@@ -27,9 +27,7 @@ export function startTown(root: HTMLElement): Town {
   // Edge smoothing is the slowest part of this scene. Sharp or large screens draw extra pixels instead.
   const smooth = devicePixelRatio < 1.5 && innerWidth * innerHeight < 1.4e6;
   const R = new T.WebGLRenderer({ canvas: $("#c") as HTMLCanvasElement, antialias: smooth, alpha: true });
-  let ratio = smooth
-    ? devicePixelRatio
-    : Math.min(Math.max(devicePixelRatio, 1.35), 1.75, Math.max(1, Math.sqrt(4.2e6 / innerWidth / innerHeight)));
+  let ratio = smooth ? devicePixelRatio : Math.min(Math.max(devicePixelRatio, 1.35), 1.75, Math.max(1, Math.sqrt(4.2e6 / innerWidth / innerHeight)));
   R.setPixelRatio(ratio);
   R.shadowMap.autoUpdate = false;
   R.shadowMap.enabled = true;
@@ -63,17 +61,7 @@ export function startTown(root: HTMLElement): Town {
     });
 
   // --- the day: 0 is morning, .3 noon, .72 sunset, 1 night (see daylight.ts) --------
-  type Hour = [
-    at: number,
-    top: string,
-    low: string,
-    sun: string,
-    sunPower: number,
-    skyPower: number,
-    x: number,
-    y: number,
-    lamps: number,
-  ];
+  type Hour = [at: number, top: string, low: string, sun: string, sunPower: number, skyPower: number, x: number, y: number, lamps: number];
   const day: Hour[] = [
     [0, "#7fb2d9", "#e3edf0", "#ffe9cc", 2.5, 0.55, 34, 30, 0],
     [0.3, "#6aa6d6", "#dfeaf0", "#fff6ea", 2.7, 0.6, 14, 44, 0],
@@ -149,13 +137,14 @@ export function startTown(root: HTMLElement): Town {
     { e: $("#top"), b: box([-22, 0, -14], [34, 8, 16]), d: [0.1, 0.34, 1] },
     ...[...PROJECTS.map((p) => p.slug), "work"].map((s) => ({ e: document.getElementById(s)!, b: around(s), d: DIR[s] })),
     { e: $("#fields"), b: box([-1, 1.8, 22.7], [12.5, 4.4, 27.3]), d: [-0.5, 0.36, 1], low: 1 },
-    { e: $("#awards"), b: around("awards"), d: DIR.awards },
+    { e: $("#awards"), b: around("awards").expandByVector(V(0, 1.6, 0)), d: DIR.awards },
     { e: $("#tools"), b: box([-19, 0, -13], [8, 6, 13]), d: [-0.75, 0.42, 1] },
     { e: $("#contact"), b: box([-22, 0, -14], [34, 8, 16]), d: [-0.1, 0.3, 1] },
   ] as Pick<Stop, "e" | "b" | "d" | "low">[] as Stop[];
   const PHONE = matchMedia("(max-width:600px),(max-width:900px) and (orientation:portrait)");
   let w = 0,
     h = 0,
+    vis = 0, // the height you can see while the phone's browser bars are showing
     phone = false,
     wide: Shot;
   // Moves back along d until box b fits the free area x0..x1, y0..y1, then shifts the picture so it sits in the middle of it.
@@ -200,6 +189,7 @@ export function startTown(root: HTMLElement): Town {
       cam.aspect = w / h;
     }
     phone = PHONE.matches;
+    vis = phone ? $("#names").clientHeight : h;
     cam.fov = phone ? 38 : 32;
     clouds.visible = !phone;
     stops[0].b.max.y = stops.at(-1)!.b.max.y = phone ? 21 : 8; // on a phone the whole tower stays below the words
@@ -212,13 +202,15 @@ export function startTown(root: HTMLElement): Town {
       if (!i || i == stops.length - 1) {
         s.s0 = s.s1 = i ? end : 0;
         area = phone
-          ? [-w * 0.45, w * 1.45, y - (i ? s.e.offsetTop : 0) + n + (i ? 10 : 30), h * (i ? 0.93 : 0.97)]
-          : i || y + n > h * 0.6
-            ? [w * (i ? 0.3 : 0.4), w * 1.03, h * 0.42, h * 0.94]
-            : [-w * 0.02, w * 1.02, h * 0.5, h * 0.99];
+          ? [-w * 0.3, w * 1.3, y - (i ? s.e.offsetTop : 0) + n + (i ? 10 : 24), vis - (i ? 84 : 34)] // room for the names and the footer
+          : h < 500
+            ? [r.right + 10, w - 6, 74, h - (i ? 84 : 34)] // a phone on its side
+            : i || y + n > h * 0.6
+              ? [w * (i ? 0.3 : 0.4), w * 1.03, h * 0.42, h * 0.94]
+              : [-w * 0.02, w * 1.02, h * 0.5, h * 0.99];
       } else if (phone) {
-        const a = y + n - h + 12;
-        s.s0 = Math.min(a, y - h * 0.44);
+        const a = y + n - vis + 12;
+        s.s0 = Math.min(a, y - vis * 0.44);
         s.s1 = Math.max(a, s.s0);
         area = [w * 0.07, w * 0.93, 84, y - s.s0 - 22];
       } else {
@@ -319,9 +311,7 @@ export function startTown(root: HTMLElement): Town {
     },
     RC = ["#1faa53", "#ffd60a", "#ff7a00", "#e02424"],
     RN = ["Safe", "Watch", "Warning", "Danger"];
-  pins
-    .sort((a, b) => a.b.position.y - b.b.position.y)
-    .forEach((p) => (p.top = new T.Box3().setFromObject(p.b.children[0]).max.y));
+  pins.sort((a, b) => a.b.position.y - b.b.position.y).forEach((p) => (p.top = new T.Box3().setFromObject(p.b.children[0]).max.y));
   pins.forEach((p) => (p.top = Math.max(p.top, p.b.position.y + (TOP[p.s] || 0))));
   $("#rise").addEventListener(
     "input",
@@ -337,9 +327,7 @@ export function startTown(root: HTMLElement): Town {
     const k = [3, 2, 1].find((i) => by[i].length),
       l = k ? by[k] : [];
     const now =
-      (k
-        ? `${RN[k]}: ${l.slice(0, 2).join(", ")}${l.length > 2 ? ` and ${l.length - 2} more` : ""}.`
-        : "All 11 buildings are safe.") +
+      (k ? `${RN[k]}: ${l.slice(0, 2).join(", ")}${l.length > 2 ? ` and ${l.length - 2} more` : ""}.` : "All 11 buildings are safe.") +
       `<span>${RN.map((n, i) => `<i style="background:${RC[i]}"></i>${by[i].length} ${n}`)
         .map((x) => `<b>${x}</b>`)
         .join("")}</span>`;
@@ -349,6 +337,7 @@ export function startTown(root: HTMLElement): Town {
   // --- names: real text under each building whenever the whole town is in view ---
   const tags = Object.entries(B)
       .filter(([s]) => s != "awards")
+      .sort(([a], [b]) => +(b == "work") - +(a == "work")) // ImagineArt gets its place first
       .map(([s, b]) => {
         const e = document.createElement("span");
         e.textContent = names[s] || "ImagineArt";
@@ -356,18 +345,30 @@ export function startTown(root: HTMLElement): Town {
         $("#names").append(e);
         const [, d] = PAD[s],
           q = plot(s)[1] / 2;
-        return { e, p: V(b.position.x, b.position.y, b.position.z + q + (d < 0 ? 0.3 : 0.2)) };
+        return { e, half: 0, p: V(b.position.x, b.position.y, b.position.z + q + (d < 0 ? 0.3 : 0.2)) };
       }),
     tp = V();
   function label() {
     const o = Math.max(far, 1 - sm(0, h * 0.22, scrollY), sm(stops.at(-2)!.s1, stops.at(-1)!.s0, scrollY) ** 3);
     $("#names").style.opacity = String(o);
-    $("#names").hidden = o < 0.02;
-    if (o >= 0.02)
-      for (const { e, p } of tags) {
-        tp.copy(p).project(cam);
-        e.style.transform = `translate(${((tp.x + 1) * w) / 2}px,${((1 - tp.y) * h) / 2}px) translate(-50%,0)`;
-      }
+    $("#names").style.visibility = o < 0.02 ? "hidden" : "";
+    if (o < 0.02) return;
+    const used: number[][] = [];
+    for (const tag of tags) {
+      const { e, p } = tag;
+      tp.copy(p).project(cam);
+      const x = ((tp.x + 1) * w) / 2,
+        y = ((1 - tp.y) * h) / 2;
+      e.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`;
+      if (!phone && h > 500) continue;
+      // A small screen has no room for every name: leave out the ones that would cover another or run off the edge.
+      tag.half ||= e.offsetWidth / 2 + 3;
+      const l = x - tag.half,
+        r = x + tag.half,
+        fits = l > 0 && r < w && !used.some((u) => l < u[1] && r > u[0] && Math.abs(y - u[2]) < 27);
+      e.style.visibility = fits ? "" : "hidden";
+      if (fits) used.push([l, r, y]);
+    }
   }
 
   // --- pointer -----------------------------------------------------------------

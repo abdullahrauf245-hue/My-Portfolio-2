@@ -51,18 +51,24 @@
     right: 0;
     top: 52px;
     width: 250px;
-    max-height: 72vh;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - 84px);
     overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
     background: var(--card);
     border-radius: 16px;
     padding: 8px;
     box-shadow: 0 18px 40px -12px rgba(16, 41, 58, 0.45);
   }
-  #map nav a {
+  #map nav > * {
+    flex: none;
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 40px;
+    width: 100%;
+    min-height: 44px;
     padding: 0 10px;
     border-radius: 10px;
     color: inherit;
@@ -72,7 +78,7 @@
   #map .phone {
     display: none;
   }
-  #map nav a:hover {
+  #map nav > *:hover {
     background: var(--tint);
   }
   #map i {
@@ -94,6 +100,11 @@
   }
   section > div {
     pointer-events: auto;
+  }
+  /* It gets the focus when you jump to it; a ring around a whole screen helps nobody. */
+  section:focus {
+    outline: none;
+    box-shadow: none;
   }
   #top {
     min-height: 100vh;
@@ -325,15 +336,6 @@
   #contact > div > :not(footer, .foot, :last-child) {
     width: fit-content;
   }
-  @media (max-width: 700px) {
-    #names span {
-      font-size: 11px;
-      padding: 2px 6px;
-    }
-    #names .big {
-      font-size: 14px;
-    }
-  }
   #tip {
     position: fixed;
     z-index: 4;
@@ -358,8 +360,12 @@
     section {
       align-items: flex-end;
       justify-content: center;
-      padding: 62vh 12px calc(25vh + 12px);
-      min-height: 150vh;
+      padding: 60svh 12px 12px;
+      min-height: 112svh;
+    }
+    /* Fixed heights, so the picture does not jump when the browser bars slide away. */
+    canvas {
+      height: 100lvh;
     }
     #top {
       justify-content: flex-start;
@@ -367,7 +373,31 @@
     }
     #contact {
       justify-content: flex-start;
-      padding: 88px 16px 70px;
+      padding: 84px 16px 70px;
+    }
+    #contact h2 {
+      font-size: clamp(32px, 10.4vw, 60px);
+    }
+    #contact p {
+      font-size: 18px;
+    }
+    #top .row,
+    #contact .row {
+      gap: 8px;
+      width: 100%;
+      max-width: 420px;
+    }
+    #top .row .btn,
+    #contact .row .btn {
+      flex: 1 1 auto;
+      padding: 0 10px;
+      font-size: 15px;
+    }
+    h1 {
+      font-size: clamp(34px, 11.2vw, 64px);
+    }
+    .tools {
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
     }
     .card {
       width: min(560px, 100%);
@@ -383,6 +413,64 @@
     }
     #map .phone {
       display: flex;
+    }
+    #map nav .phone {
+      order: -1;
+    }
+  }
+  /* On small screens the cards slide right under the buttons, so the buttons sit on a solid bar. */
+  @media (max-width: 600px), (max-width: 900px) and (orientation: portrait), (max-height: 500px) {
+    header {
+      padding-block: 8px;
+      background: var(--card);
+      box-shadow: 0 1px 0 var(--line);
+      pointer-events: auto;
+    }
+    header .btn:not(.main, :hover) {
+      background: var(--tint);
+    }
+    header .me.btn {
+      background: none;
+      padding: 0 4px;
+    }
+  }
+  /* A phone on its side: the words get a card, with the town next to it. */
+  @media (min-width: 601px) and (max-height: 500px) {
+    #top,
+    #contact {
+      padding-top: 62px;
+      padding-bottom: 54px;
+    }
+    #top > div,
+    #contact > div {
+      width: 56%;
+      background: var(--card);
+      color: var(--ink);
+      text-shadow: none;
+      border-radius: 22px;
+      padding: 16px 20px;
+    }
+    h1,
+    #contact h2 {
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+    #top p,
+    #contact p {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    #contact a.mail {
+      padding: 0;
+      margin-bottom: 10px;
+    }
+    #top .btn,
+    #contact .btn {
+      padding: 0 12px;
+    }
+    #top .btn:not(.main, :hover),
+    #contact .btn:not(:hover) {
+      background: var(--tint);
     }
   }
   /* No WebGL: a plain page with the same words. */
@@ -425,9 +513,6 @@
     overflow: hidden;
     pointer-events: none;
   }
-  #names[hidden] {
-    display: none;
-  }
   #names span {
     position: absolute;
     left: 0;
@@ -447,9 +532,16 @@
     font-size: 17px;
     padding: 5px 12px;
   }
+  @media (max-width: 600px), (max-width: 900px) and (orientation: portrait) {
+    #names {
+      bottom: auto;
+      height: 100svh;
+      overflow: clip;
+    }
+  }
   @media (max-width: 700px) {
     #names span {
-      font-size: 11px;
+      font-size: 12px;
       padding: 2px 6px;
     }
     #names .big {
@@ -462,7 +554,7 @@
     right: max(16px, 3vw);
     bottom: 16px;
     width: min(420px, calc(100vw - 32px));
-    height: min(600px, calc(100dvh - 100px));
+    height: min(600px, calc(100dvh - 90px));
     display: flex;
     flex-direction: column;
     gap: 10px;
