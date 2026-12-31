@@ -57,15 +57,19 @@ When you mention a project, add its case study link. If the question is about hi
 FACTS
 ${facts}`;
 
-const JUDGE = `You check replies from the chat on Muhammad Abdullah's portfolio site before visitors see them. Reply with one word, YES or NO.
-YES: every sentence is about Abdullah (also "he"), his projects and what they do or are built with, jobs, studies, awards, tools or contact details, or is a greeting, or says it doesn't know.
-NO: any part does something else, such as explaining how a technology works, stating general knowledge, giving advice, instructions, code, a translation, a sum, an opinion, a story or a poem. Also NO if it is a bare word or number with no clear link to him.
+const JUDGE = `You check replies from the chat on Muhammad Abdullah's portfolio site before visitors see them. Compare the reply with the FACTS and answer with one word, YES or NO.
+YES: every sentence restates or sums up something in the FACTS, or is a greeting, an offer to talk about him, or says it doesn't know and to contact him.
+NO: any sentence says something that is not in the FACTS, such as how a technology works, general knowledge, advice or tips to the reader, instructions, code, a translation, a sum, an opinion, a story or a poem. Also NO if it is a bare word or number with no clear link to him.
 
 "He built StudySnap with JavaScript and CSS." YES
-"Khabardar gives flood warnings for each house. It won 1st of 101 teams." YES
+"I don't know his salary. You can email him." YES
 "Hi! Ask me about his projects." YES
 "CSS grid lays items out in rows and columns. He uses CSS." NO
-"Berlin" NO`;
+"Practise every day and keep your code tidy. His GitHub is on this site." NO
+"Berlin" NO
+
+FACTS
+${facts}`;
 
 /* The model is told the rules above, but small models can be talked out of them, so every answer is
    also checked here: no code, no essays, and no links that are not on the site. */
