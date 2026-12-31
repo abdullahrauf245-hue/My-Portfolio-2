@@ -204,12 +204,12 @@ export function startTown(root: HTMLElement): Town {
       if (!i || i == stops.length - 1) {
         s.s0 = s.s1 = i ? end : 0;
         area = phone
-          ? [-w * 0.3, w * 1.3, y - (i ? s.e.offsetTop : 0) + n + (i ? 10 : 24), vis - (i ? 84 : 34)] // room for the names and the footer
+          ? [-w * 0.3, w * 1.3, y - (i ? s.e.offsetTop : 0) + n + (i ? 10 : 24), vis - (i ? 84 : 92)] // room for the names, and the footer or the scroll hint
           : h < 500
             ? [r.right + 10, w - 6, 74, h - (i ? 84 : 34)] // a phone on its side
             : i || y + n > h * 0.6
               ? [w * (i ? 0.3 : 0.4), w * 1.03, h * 0.42, h * 0.94]
-              : [-w * 0.02, w * 1.02, h * 0.5, h * 0.99];
+              : [-w * 0.02, w * 1.02, h * 0.47, h - 84];
       } else if (phone) {
         const a = y + n - vis + 12;
         s.s0 = Math.min(a, y - vis * 0.44);

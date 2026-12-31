@@ -176,8 +176,8 @@ export function Town({ section }: { section?: string }) {
               <a className="btn" href={CV} {...out}>Open my CV</a>
               <button type="button" className="btn" onClick={() => setAsking(true)}>Ask me</button>
             </div>
-            <p className="slow">Scroll slowly to see every project</p>
           </div>
+          <p className="slow">Scroll slowly to see every project</p>
         </section>
         <div id="stops">{PROJECTS.map((p) => <Stop key={p.slug} p={p} />)}</div>
         <section id="work">

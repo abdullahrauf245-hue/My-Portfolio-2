@@ -128,16 +128,27 @@
     font-weight: 600;
     line-height: 1.4;
   }
+  /* Alone at the bottom of the first picture, away from the buttons. scene.ts keeps the town above it. */
   #top .slow {
-    margin: 14px 0 0;
-    padding: 7px 14px;
+    position: absolute;
+    left: 50%;
+    top: calc(100vh - 16px);
+    top: calc(100svh - min(16px, 2.4svh));
+    translate: -50% -100%;
+    white-space: nowrap;
+    margin: 0;
+    padding: min(10px, 1.4svh) 22px;
     border-radius: 12px;
     background: #ff8552;
     color: #10293a;
-    font-size: 17px;
-    font-weight: 700;
+    font-size: clamp(min(18px, 4.5vw), 1.7vw, 24px);
+    font-weight: 800;
     line-height: 1.25;
     text-shadow: none;
+    box-shadow: 0 6px 22px rgba(8, 18, 51, 0.35);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nudge 1.5s ease-in-out infinite alternate;
+    }
   }
   .row {
     display: flex;
@@ -487,8 +498,10 @@
       padding: 0 12px;
     }
     #top .slow {
-      margin: 10px 0 0;
-      padding: 4px 10px;
+      left: 79%;
+      top: calc(100svh - 8px);
+      margin: 0;
+      padding: 4px 12px;
       font-size: 14px;
     }
     #top .btn:not(.main, :hover),
@@ -711,5 +724,10 @@
 @keyframes blink {
   to {
     opacity: 0.25;
+  }
+}
+@keyframes nudge {
+  to {
+    transform: translateY(-7px);
   }
 }
