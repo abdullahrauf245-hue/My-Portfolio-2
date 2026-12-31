@@ -260,7 +260,22 @@ export function startTown(root: HTMLElement): Town {
     ox = 0,
     oy = 0,
     far = 0,
-    near = 30;
+    near = 30,
+    lag = 0.26;
+  // Each value follows its goal like a weight on a spring: it starts gently as well as stopping gently.
+  const at = new Float64Array(9),
+    speed = new Float64Array(9);
+  function follow(goal: number[], dt: number) {
+    const k = 2 / lag,
+      x = k * dt,
+      e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    goal.forEach((g, i) => {
+      const d = at[i] - g,
+        v = (speed[i] + k * d) * dt;
+      speed[i] = (speed[i] - k * v) * e;
+      at[i] = g + (d + v) * e;
+    });
+  }
   function aim(dt: number) {
     const c = scrollY;
     let i = 0;
@@ -270,6 +285,12 @@ export function startTown(root: HTMLElement): Town {
       a = A.v,
       b = Z.v;
     let f = Math.min(1, Math.max(0, (c - A.s1) / Math.max(1, Z.s0 - A.s1)));
+    // On a laptop one card fades out before the next fades in.
+    stops.forEach((s, n) => {
+      const o = phone || calm ? "" : String(n == i ? 1 - sm(0.05, 0.4, f) : n == i + 1 ? sm(0.6, 0.95, f) : 0),
+        style = (s.e.firstElementChild as HTMLElement).style;
+      if (style.opacity != o) style.opacity = o;
+    });
     f = calm ? +(f > 0.5) : sm(0.14, 0.86, f);
     p0.lerpVectors(a.p, b.p, f);
     t0.lerpVectors(a.t, b.t, f);
@@ -285,12 +306,18 @@ export function startTown(root: HTMLElement): Town {
       y = mix(y, wide.y, far);
       r = mix(r, wide.r, far);
     }
-    const e = first || calm ? 1 : 1 - Math.exp(-dt * 4.5);
-    pos.lerp(p0, e);
-    tgt.lerp(t0, e);
-    ox += (x - ox) * e;
-    oy += (y - oy) * e;
-    near += (r - near) * e;
+    const e = first || calm ? 1 : 0;
+    if (e) {
+      at.set([...p0.toArray(), ...t0.toArray(), x, y, r]);
+      speed.fill(0);
+    } else {
+      const lift = Math.min(8, Math.max(0, p0.distanceTo(pos) - 12) * 0.2); // a long flight goes over the roofs
+      follow([p0.x, p0.y + lift, p0.z, ...t0.toArray(), x, y, r], dt);
+      lag += (0.26 - lag) * (1 - Math.exp(-dt * 0.7));
+    }
+    pos.fromArray(at);
+    tgt.fromArray(at, 3);
+    [ox, oy, near] = at.subarray(6);
     first = false;
     cam.position.copy(pos);
     if (!calm) {
@@ -427,7 +454,17 @@ export function startTown(root: HTMLElement): Town {
   const go = (id: string, quick = false) => {
     const s = stops.find((s) => s.e.id == id);
     if (!s) return;
-    scrollTo({ top: s.s0, behavior: calm || quick ? "instant" : "smooth" });
+    const n = stops.indexOf(s);
+    if (!calm && !quick && !phone && Math.abs(n - here()) < 2) glide(s.s0);
+    else {
+      // Far away: go straight there and let the camera fly over, instead of racing past everything in between.
+      gliding = null;
+      scrollTo({ top: s.s0, behavior: "instant" });
+      if (!calm && !quick) {
+        lag = 0.55;
+        s.e.firstElementChild!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], 1300);
+      }
+    }
     s.e.tabIndex = -1;
     s.e.focus({ preventScroll: true });
   };
@@ -453,10 +490,56 @@ export function startTown(root: HTMLElement): Town {
     { signal },
   );
 
-  // Stopping halfway between two stops leaves half a card on screen, so go on to the one you were heading for.
-  let was = scrollY,
+  // --- gliding from one stop to the next (laptops only) ---
+  let gliding: { from: number; to: number; t: number; time: number } | null = null,
+    was = scrollY,
     down = true,
     rested = scrollY;
+  const here = () => stops.findLastIndex((s) => scrollY > s.s0 - 3);
+  function glide(to: number) {
+    const from = scrollY;
+    rested = to;
+    gliding = { from, to, t: 0, time: Math.min(1.7, 0.7 + Math.abs(to - from) / 1100) };
+  }
+  // Lands a little inside the stop, so a small nudge back does not leave it again.
+  const next = (n: number) => glide(stops[n].s0 + (stops[n].long ? 0 : Math.min(40, (stops[n].s1 - stops[n].s0) / 4)));
+  const back = (n: number) => glide(stops[n].s1 - Math.min(40, (stops[n].s1 - stops[n].s0) / 4));
+  function moveOn(dt: number) {
+    if (!gliding) return;
+    const g = gliding;
+    g.t = Math.min(1, g.t + dt / g.time);
+    const u = g.t < 0.5 ? 4 * g.t ** 3 : 1 - (2 - 2 * g.t) ** 3 / 2;
+    scrollTo({ top: mix(g.from, g.to, u), behavior: "instant" });
+    if (g.t == 1) gliding = null;
+  }
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (phone || calm || e.ctrlKey || !e.deltaY || (e.target as Element).closest?.(".chat, #map nav")) return;
+      const d = e.deltaY * (e.deltaMode == 1 ? 40 : e.deltaMode == 2 ? h : 1);
+      if (gliding) {
+        // More of the same scroll is what the glide is already doing; the other way stops it.
+        if (d > 0 == gliding.to > gliding.from) return e.preventDefault();
+        gliding = null;
+      }
+      const n = here(),
+        s = stops[n];
+      if (d > 0 && stops[n + 1] && scrollY + d > s.s1 + 2) {
+        e.preventDefault();
+        if (s.long && scrollY < s.s1 - 2) scrollTo({ top: s.s1, behavior: "smooth" });
+        else next(n + 1);
+      } else if (d < 0 && scrollY > s.s1 + 2) {
+        e.preventDefault();
+        back(n);
+      } else if (d < 0 && n > 0 && scrollY + d < s.s0 - 2) {
+        e.preventDefault();
+        if (s.long && scrollY > s.s0 + 2) scrollTo({ top: s.s0, behavior: "smooth" });
+        else back(n - 1);
+      }
+    },
+    { signal, passive: false },
+  );
+  addEventListener("keydown", () => (gliding = null), { signal });
   addEventListener(
     "scroll",
     () => {
@@ -465,15 +548,16 @@ export function startTown(root: HTMLElement): Town {
     },
     { signal, passive: true },
   );
+  // Keys, the scrollbar and touch can still stop halfway between two stops: go on to the one they were heading for.
   addEventListener(
     "scrollend",
     () => {
-      if (phone || calm) return;
-      const i = stops.findIndex((s, i) => stops[i + 1] && scrollY > s.s1 + 2 && scrollY < stops[i + 1].s0 - 2);
-      // A long card you have not seen the end of yet stops there first.
-      const unread = i >= 0 && stops[i].long && rested < stops[i].s1 - 2;
+      if (phone || calm || gliding) return;
+      const i = here(),
+        between = stops[i + 1] && scrollY > stops[i].s1 + 2;
+      const unread = between && stops[i].long && rested < stops[i].s1 - 2;
       rested = scrollY;
-      if (i >= 0) scrollTo({ top: down && !unread ? stops[i + 1].s0 : stops[i].s1, behavior: "smooth" });
+      if (between) down && !unread ? next(i + 1) : back(i);
     },
     { signal },
   );
@@ -499,6 +583,7 @@ export function startTown(root: HTMLElement): Town {
     }
     R.shadowMap.needsUpdate = n % (ratio > 1 ? 2 : 3) == 0;
     if (!calm) t += dt;
+    moveOn(dt);
     aim(dt);
     if (rise) {
       const r = $("#flood").getBoundingClientRect();
