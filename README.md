@@ -33,7 +33,6 @@ artifacts/portfolio/
 │   ├── og/                 link-preview pictures (site.jpg and one per project)
 │   ├── work/               project screenshots (work/large has the bigger copies)
 │   ├── icons/              tool icons
-│   ├── town.jpg            a still picture of the town
 │   ├── me.webp             my photo
 │   └── Muhammad_Abdullah_CV.pdf
 ├── scripts/
