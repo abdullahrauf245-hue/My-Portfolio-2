@@ -24,8 +24,7 @@ export const NAV = [
    img: a screenshot in public/work (public/work/large holds the bigger copy for the page).
    mock: a text thumbnail for projects with no screenshot.
    caption: one line under the screenshot on the project's page, saying what it shows.
-   team: built with classmates. role: what I did on it.
-   featured: shown big in the sideways row at the top of /projects (keep it to projects with a screenshot). */
+   team: built with classmates. role: what I did on it. */
 export type Project = {
   slug: string;
   name: string;

@@ -1,0 +1,22 @@
+/* Colours and shared parts for every page. .night is added when it is night for the visitor (see daylight.ts). */
+.town {
+  --ink: #10293a; --soft: #48606e; --card: #fff; --tint: #e4eef5; --line: #d9e4eb; --link: #155bb5;
+  --main: #10293a; --main-ink: #fff; --on-sky: #10293a; --sun: #ffbe0b; --river: #1f6fd6;
+  color-scheme: light; color: var(--ink); font: 400 17px/1.5 "Gabarito Variable", "Trebuchet MS", sans-serif;
+}
+.town.night {
+  --ink: #eaf1f8; --soft: #a9bccd; --card: #13233a; --tint: #21364f; --line: #2a4059; --link: #8fc3ff;
+  --main: #ffcf5c; --main-ink: #10203a; --on-sky: #fff; --river: #ffe09a; color-scheme: dark;
+}
+.town ::selection { background: var(--sun); color: #10293a; }
+.town .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px;
+  background: var(--card); color: var(--ink); font: 600 16px "Gabarito Variable", sans-serif; text-decoration: none; cursor: pointer;
+  list-style: none; white-space: nowrap; transition: transform .15s cubic-bezier(.2, 0, 0, 1), background .15s;
+}
+.town .btn::-webkit-details-marker { display: none; }
+.town .btn:hover { background: var(--sun); color: #10293a; }
+.town .btn:active { transform: scale(.96); }
+.town .btn.main { background: var(--main); color: var(--main-ink); }
+.town .btn.main:hover { background: var(--river); }
+.town :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink); border-radius: 12px; }

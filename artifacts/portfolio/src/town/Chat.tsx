@@ -27,13 +27,22 @@ function Linked({ text }: { text: string }) {
   })}</>;
 }
 
-/* The "Ask me" sticker's panel: a chat about Abdullah, answered by /api/chat.
-   The messages live in the sheet, so peeling other stickers and coming back keeps them. */
-export function Chat({ msgs, setMsgs, back }: { msgs: ChatMsg[]; setMsgs: Dispatch<SetStateAction<ChatMsg[]>>; back: () => void }) {
+/* The "Ask me" panel: a chat about Abdullah, answered by /api/chat.
+   The messages live in Town, so closing the panel and opening it again keeps them. */
+export function Chat({ msgs, setMsgs, close }: { msgs: ChatMsg[]; setMsgs: Dispatch<SetStateAction<ChatMsg[]>>; close: () => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    input.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    addEventListener("keydown", key);
+    return () => { removeEventListener("keydown", key); opener?.focus({ preventScroll: true }); };
+  }, []);
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy, err]);
 
@@ -60,32 +69,32 @@ export function Chat({ msgs, setMsgs, back }: { msgs: ChatMsg[]; setMsgs: Dispat
   function submit(e: FormEvent) { e.preventDefault(); ask(text); }
 
   return (
-    <div className="s-pane s-chat">
-      <div className="s-pane__top">
-        <button type="button" className="s-btn s-btn--sm" onClick={back}>Stick it back</button>
-        <span className="s-pane__no">Ask me</span>
+    <div className="chat" role="dialog" aria-label="Ask about Abdullah">
+      <div className="chat-top">
+        <b>Ask about me</b>
+        <button type="button" className="btn" onClick={close}>Close</button>
       </div>
-      <div className="s-chat__list" ref={list} aria-live="polite">
-        <p className="s-chat__msg s-chat__msg--bot">Hi! I’m a small AI that knows Abdullah’s work: his projects, jobs, tools and awards. Ask me anything about him.</p>
+      <div className="chat-list" ref={list} aria-live="polite">
+        <p className="msg msg-bot">Hi! I’m a small AI that knows Abdullah’s work: his projects, jobs, tools and awards. Ask me anything about him.</p>
         {msgs.map((m, i) => (
-          <p key={i} className={`s-chat__msg s-chat__msg--${m.role === "user" ? "me" : "bot"}`}>
+          <p key={i} className={`msg msg-${m.role === "user" ? "me" : "bot"}`}>
             {m.role === "assistant" ? <Linked text={m.content} /> : m.content}
           </p>
         ))}
-        {busy && <p className="s-chat__msg s-chat__msg--bot s-chat__typing" aria-label="Thinking"><span /><span /><span /></p>}
-        {err && <p className="s-chat__err">{err} <a href={`mailto:${EMAIL}`}>Email him</a></p>}
+        {busy && <p className="msg msg-bot typing" aria-label="Thinking"><span /><span /><span /></p>}
+        {err && <p className="chat-err">{err} <a href={`mailto:${EMAIL}`}>Email him</a></p>}
       </div>
       {msgs.length === 0 && (
-        <div className="s-chat__sugs">
-          {SUGGESTIONS.map((s) => <button key={s} type="button" className="s-chip s-chat__sug" onClick={() => ask(s)}>{s}</button>)}
+        <div className="chat-sugs">
+          {SUGGESTIONS.map((s) => <button key={s} type="button" className="btn" onClick={() => ask(s)}>{s}</button>)}
         </div>
       )}
-      <form className="s-chat__form" onSubmit={submit}>
-        <label className="s-chat__label" htmlFor="s-chat-q">Your question</label>
-        <input id="s-chat-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about his work…" maxLength={600} autoComplete="off" />
-        <button type="submit" className="s-btn s-btn--dark s-btn--sm" disabled={busy || !text.trim()}>Send</button>
+      <form className="chat-form" onSubmit={submit}>
+        <label className="sr" htmlFor="chat-q">Your question</label>
+        <input ref={input} id="chat-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about his work…" maxLength={600} autoComplete="off" />
+        <button type="submit" className="btn main" disabled={busy || !text.trim()}>Send</button>
       </form>
-      <p className="s-chat__note">Answers come from a free open-source model and can be wrong. The facts are on this page.</p>
+      <p className="chat-note">Answers come from a free open-source model and can be wrong. The facts are on this page.</p>
     </div>
   );
 }
