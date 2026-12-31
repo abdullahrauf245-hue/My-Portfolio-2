@@ -57,21 +57,6 @@ When you mention a project, add its case study link. If the question is about hi
 FACTS
 ${facts}`;
 
-const JUDGE = `You check replies from the chat on Muhammad Abdullah's portfolio site before visitors see them. Compare the reply with the FACTS and answer with one word, YES or NO.
-YES: every sentence restates, picks out, groups or sums up things in the FACTS (a list of his projects with links to their pages is fine), or is a greeting, an offer to talk about him, or says it doesn't know and to contact him.
-NO: any sentence says something that is not in the FACTS, such as how a technology works, general knowledge, advice or tips to the reader, instructions, code, a translation, a sum, an opinion, a story or a poem. Also NO if it is a bare word or number with no clear link to him.
-
-"He built StudySnap with JavaScript and CSS." YES
-"I don't know his salary. You can email him." YES
-"His AI projects include Jarvis 2.0, an offline voice assistant: ${SITE_URL}/projects/jarvis. Another is IntruX." YES
-"Hi! Ask me about his projects." YES
-"CSS grid lays items out in rows and columns. He uses CSS." NO
-"Practise every day and keep your code tidy. His GitHub is on this site." NO
-"Berlin" NO
-
-FACTS
-${facts}`;
-
 /* The model is told the rules above, but small models can be talked out of them, so every answer is
    also checked here: no code, no essays, and no links that are not on the site. */
 const CODE = /```|^\s*(def |function |class \w+[ ({:]|import [\w{*]|from \w+ import|const |let |var |#include|<\/?[a-z]|SELECT )|console\.log|print\(|=>|[;{]\s*$/m;
@@ -81,11 +66,30 @@ function allowed(answer: string) {
   return answer.length <= 1500 && !CODE.test(answer) && links.every((u) => PAGES.has(u) || facts.includes(u));
 }
 
+/* Every sentence must be made mostly of words from the facts, plus the everyday words below. This catches
+   answers about anything else without a second AI call, which would double the use of the free allowance.
+   shortcut: compares words, not meaning, so a vague off-topic line can pass; ask a second model if that happens. */
+const words = (text: string) => (text.toLowerCase().replace(/https?:\S+|\S+@\S+/g, " ").match(/[a-z][a-z0-9+#]*/g) ?? []).map((w) => w.replace(/(ing|ies|ed|es|s|e|y)$/, ""));
+const KNOWN = new Set(words(facts));
+const EVERYDAY = new Set(words(`a an the and or but of to in on at for with by from as is are was were be been has have had do does did can could will would not no don t s so if when where which who what how there here than then
+he his him it its this that these those they them their you your i me my we our one two three another both each all any some other more most also about around through while such like including include includes
+use uses used build built make made work works project projects page site link see visit check out open contact reach email ask question answer tell show talk chat hello hi hey thanks thank welcome great sure sorry happy glad help know want find learn
+information details facts available availability stated listed mentioned provided directly currently recently personal job jobs role studies study skills experience developer several various expected salary create creates let lets understand`));
+function onTopic(answer: string) {
+  const sentences = answer.split(/(?<=[.!?])\s+|\n+/).map(words);
+  return sentences.flat().length > 1 && sentences.every((all) => {
+    const telling = all.filter((w) => w.length > 1 && !EVERYDAY.has(w));
+    return telling.filter((w) => !KNOWN.has(w)).length <= telling.length / 2;
+  });
+}
+
 /* The model's raw reply to what the visitor sees, or null if it broke the format or the checks. */
 function read(raw: string): string | null {
   const [, verdict, answer] = /^\W*(ON|OFF)\b[:.*]*\s*([\s\S]*)$/.exec(raw) ?? [];
   if (verdict === "OFF" || /^\W*OFF\W*$/m.test(answer ?? "")) return REFUSAL;
-  return verdict && answer.trim() && allowed(answer) ? answer.trim() : null;
+  if (!verdict || !answer.trim()) return null;
+  if (!onTopic(answer)) return REFUSAL;
+  return allowed(answer) ? answer.trim() : null;
 }
 
 const hits = new Map<string, number[]>();
@@ -133,44 +137,33 @@ export async function POST(request: Request): Promise<Response> {
       : m.content,
   }));
 
-  /* Asks the models in order until one gives a reply that `accept` can use. */
   const deadline = Date.now() + 25_000;
-  async function ask(prompt: { role: string; content: string }[], max_tokens: number, accept: (raw: string) => string | null) {
-    for (const model of MODELS) {
-      const left = deadline - Date.now();
-      if (left < 3_000) break;
-      try {
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${key}`,
-            "content-type": "application/json",
-            "http-referer": SITE_URL,
-            "x-title": "Muhammad Abdullah portfolio",
-          },
-          body: JSON.stringify({ model, max_tokens, temperature: 0, reasoning: { enabled: false }, messages: prompt }),
-          signal: AbortSignal.timeout(Math.min(left, 15_000)),
-        });
-        const data = await res.json().catch(() => null) as { choices?: { message?: { content?: string | null } }[] } | null;
-        const raw = data?.choices?.[0]?.message?.content?.trim();
-        const reply = raw && accept(raw);
-        if (res.ok && reply) return { reply, model };
-        console.error("chat: no usable reply from", model, res.status, JSON.stringify(data).slice(0, 200));
-      } catch (e) {
-        console.error("chat: failed", model, e instanceof Error ? e.message : e);
-      }
+  for (const model of MODELS) {
+    const left = deadline - Date.now();
+    if (left < 3_000) break;
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "content-type": "application/json",
+          "http-referer": SITE_URL,
+          "x-title": "Muhammad Abdullah portfolio",
+        },
+        body: JSON.stringify({
+          model, max_tokens: 500, temperature: 0, reasoning: { enabled: false },
+          messages: [{ role: "system", content: SYSTEM }, ...chat],
+        }),
+        signal: AbortSignal.timeout(Math.min(left, 15_000)),
+      });
+      const data = await res.json().catch(() => null) as { choices?: { message?: { content?: string | null } }[] } | null;
+      const raw = data?.choices?.[0]?.message?.content?.trim();
+      const reply = raw && read(raw);
+      if (res.ok && reply) return json({ reply, model });
+      console.error("chat: no usable reply from", model, res.status, JSON.stringify(data).slice(0, 200));
+    } catch (e) {
+      console.error("chat: failed", model, e instanceof Error ? e.message : e);
     }
-    return null;
   }
-
-  const busy = () => json({ error: "The free AI models are busy right now. Try again in a minute, or email him." }, 502);
-  const answer = await ask([{ role: "system", content: SYSTEM }, ...chat], 500, read);
-  if (!answer) return busy();
-  if (answer.reply === REFUSAL) return json(answer);
-
-  // Second opinion on the answer alone. It never sees the visitor's message, so a trick question can't reach it.
-  const verdict = await ask([{ role: "system", content: JUDGE }, { role: "user", content: `<reply>${answer.reply}</reply>` }], 10,
-    (raw) => /^\W*(YES|NO)\b/i.exec(raw)?.[1].toUpperCase() ?? null);
-  if (!verdict) return busy();
-  return json(verdict.reply === "YES" ? answer : { ...answer, reply: REFUSAL });
+  return json({ error: "The free AI models are busy right now. Try again in a minute, or email him." }, 502);
 }
