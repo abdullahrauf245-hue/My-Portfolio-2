@@ -496,7 +496,8 @@ export function startTown(root: HTMLElement): Town {
     down = true,
     rested = scrollY,
     landed = 0,
-    turned = 0;
+    turned = 0,
+    push = 0;
   const here = () => stops.findLastIndex((s) => scrollY > s.s0 - 3);
   function glide(to: number) {
     const from = scrollY;
@@ -505,7 +506,8 @@ export function startTown(root: HTMLElement): Town {
   }
   // Lands a little inside the stop, so a small nudge back does not leave it again.
   const next = (n: number) => glide(stops[n].s0 + (stops[n].long ? 0 : Math.min(40, (stops[n].s1 - stops[n].s0) / 4)));
-  const back = (n: number) => glide(stops[n].s1 - Math.min(40, (stops[n].s1 - stops[n].s0) / 4));
+  // Going back, people have read the card already, so it lands where the next scroll up moves on at once.
+  const back = (n: number) => glide(stops[n].long ? stops[n].s1 : stops[n].s0 + Math.min(12, (stops[n].s1 - stops[n].s0) / 4));
   function moveOn(dt: number) {
     if (!gliding) return;
     const g = gliding;
@@ -522,6 +524,9 @@ export function startTown(root: HTMLElement): Town {
     (e) => {
       if (phone || calm || e.ctrlKey || !e.deltaY || (e.target as Element).closest?.(".chat, #map nav")) return;
       const d = e.deltaY * (e.deltaMode == 1 ? 40 : e.deltaMode == 2 ? h : 1);
+      // Rolling only ever slows down, so a stronger or opposite push is a new swipe.
+      const fresh = d * push <= 0 || Math.abs(d) > Math.abs(push) * 1.5 + 6;
+      push = d;
       if (gliding) {
         // More of the same scroll is what the glide is already doing; the other way stops it.
         if (d > 0 == gliding.to > gliding.from) {
@@ -531,7 +536,7 @@ export function startTown(root: HTMLElement): Town {
         gliding = null;
       }
       // A trackpad keeps rolling after the fingers lift; that must not carry on to the stop after.
-      const rolling = e.timeStamp - turned < 90 && performance.now() - landed < (Math.abs(d) < 60 ? 2000 : 350); // small steps are a trackpad
+      const rolling = !fresh && e.timeStamp - turned < 90 && performance.now() - landed < (Math.abs(d) < 60 ? 2000 : 350); // small steps are a trackpad
       turned = e.timeStamp;
       if (rolling) return e.preventDefault();
       const n = here(),
@@ -585,9 +590,11 @@ export function startTown(root: HTMLElement): Town {
     // Slow machine: draw fewer pixels, one step at a time, until it keeps up.
     if (raw < 0.2) {
       slow += raw;
-      if (++n % 60 == 0) {
-        if (slow / 60 > 0.024 && ratio > 1) {
-          ratio = Math.max(1, ratio - 0.25);
+      if (++n % 30 == 0) {
+        // Over 19 ms means some frames come late, which shows as stutter. The first second is loading, so it does not count.
+        const least = slow / 30 > 0.024 ? 1 : 1.25;
+        if (n > 60 && slow / 30 > 0.019 && ratio > least) {
+          ratio = Math.max(least, ratio - 0.25);
           R.setPixelRatio(ratio);
         }
         slow = 0;
