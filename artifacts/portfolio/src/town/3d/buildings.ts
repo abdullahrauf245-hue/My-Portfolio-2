@@ -532,7 +532,14 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       .box(2.1, 0.14, 2.1, "#ddd8cc", 0, 2.05)
       .geo(cup, GOLD);
     for (const s of [-1, 1]) k.geo(Q(new T.TorusGeometry(0.42, 0.07, 10, 28), s * 1.08, 4.1, 0), GOLD);
-    g = place("awards", k, ["1st of 101", "#2b3338", "#f0cf85"], 1.3, 1, 1.7);
+    g = place("awards", k, ["1st of 101", "#2b3338", "#f0cf85"], 1.71, 1, 1.8);
+    // Two touching boards read as one plaque, with bigger letters than one long line.
+    ["District Chakwal", "topper"].forEach((text, i) => {
+      const b = board(text, "#2b3338", "#f0cf85", 1.8);
+      b.position.set(0, 1.25 - i * 0.365, 1);
+      b.userData.slug = "awards";
+      g.add(b);
+    });
   }
 
   return { B, paving, siren, mind, rings, heart, eye, beam: eyeBeam, hh, mm, coin, steam, skin, led };

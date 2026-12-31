@@ -164,6 +164,8 @@ export function makeTools() {
       new T.BoxGeometry(w, (w * 104) / 512, 0.12),
       new T.MeshLambertMaterial({ map: t, emissive: "#fff", emissiveMap: t, emissiveIntensity: 0 }),
     );
+    // Only the front and back show the text. The edges take the plain corner of the picture.
+    for (let i = 0; i < 16; i++) m.geometry.attributes.uv.setXY(i, 0.01, 0.5);
     m.castShadow = true;
     boards.push(m.material);
     return m;
