@@ -1,41 +1,67 @@
 # Muhammad Abdullah, portfolio
 
-My portfolio site: projects, experience, tools, awards and a way to reach me.
+My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, and every other building is one of my projects. Scroll to walk through it.
 
 **Live:** [devbyabdullah.vercel.app](https://devbyabdullah.vercel.app)
 
-[![Link preview of the site](artifacts/portfolio/public/og/site.jpg)](https://devbyabdullah.vercel.app)
+[![The town by day](docs/readme/day.jpg)](https://devbyabdullah.vercel.app)
+
+| At night | At a project |
+| --- | --- |
+| ![The town at night, with lit windows](docs/readme/night.jpg) | ![The Jarvis 2.0 building with its card on the left](docs/readme/project.jpg) |
 
 ## What's on it
 
-The home page is a small 3D town by a river. The glass tower is ImagineArt, where I work. The other buildings are my projects. Scrolling walks you through the town.
-
-- **Projects**: every project has a building and a card. Each one also has its own page (`/projects/<slug>`) with what it does, what I did on it, the stack, and links to the live site, demo and code.
-- **Experience, tools and awards**: further stops on the same walk. `/projects`, `/experience`, `/tools` and `/awards` open the home page at that part.
+- **Projects**: 11 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card. Each project also has its own page at `/projects/<slug>`.
+- **Day and night**: the sky follows the visitor's clock, with a sunset in between. A button switches it.
+- **Experience, awards and tools**: more stops on the same walk. `/projects`, `/experience`, `/tools` and `/awards` open the home page at that part.
 - **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions.
-- **Flood slider**: raises the river and shows which buildings are in danger. It is a toy, not a forecast.
-- **Day and night**: the sky follows the visitor's clock. A button switches between day and night.
-- **Ask me**: a chat that answers questions about me from the content in `data.ts` and refuses everything else. The rules are in `api/chat.ts`, and `node artifacts/portfolio/scripts/chat-check.mjs <site url>` tests them.
-- **Contact**: email, LinkedIn and my CV. There is no message form.
-- **Link previews**: sharing the site or any project on LinkedIn, WhatsApp or X shows a picture card with the right title (see below).
+- **Flood slider**: on the Khabardar card. It raises the river and shows which buildings are in danger. It is a toy, not a forecast.
+- **Ask me**: an AI chat that only answers questions about me and my work.
+- **Contact**: email, LinkedIn, GitHub and my CV.
+- **Link previews**: sharing the site or any project shows a picture card with the right title.
+
+Browsers that can't show 3D get a plain page with the same words. If a visitor has asked their device for less motion, the camera jumps between stops instead of flying.
+
+## Projects
+
+| Project | What it is | Links |
+| --- | --- | --- |
+| **Khabardar** | Flood warnings for your house, not your district. 1st of 101 teams, Capital Youth Expo | [Live](https://khabardar-pk.vercel.app), [Demo](https://www.youtube.com/watch?v=EtIw-AQXu_k), [Code](https://github.com/miawab/sailaab) |
+| **Jarvis 2.0** | Fully offline AI voice assistant with tool calling, face unlock and a Next.js HUD | [Code](https://github.com/abdullahrauf245-hue/Jarvis-myversion) |
+| **Body Band** | Music from your heartbeat and breath, read through a webcam | [Live](https://bodyband.vercel.app), [Code](https://github.com/abdullahrauf245-hue/BODY-BAND) |
+| **IntruX** | AI home intrusion detection: YOLOv8 on camera feeds with an operator dashboard | [Code](https://github.com/abdullahrauf245-hue/Zemt-Intrux) |
+| **InternPulse** | Reviews of internships at NSTP companies and SEECS labs, with filters, company pages and a 3-step review form | [Live](https://intern-rating-portal.vercel.app), [Code](https://github.com/abdullahrauf245-hue/Intern-portal) |
+| **WhatsApp Scheduler** | Self-hosted app that sends WhatsApp messages at a set time, once or on repeat, with templates and contacts | [Code](https://github.com/abdullahrauf245-hue/Whatsapp-Message-Scheduler-) |
+| **Muslim Traders** | Website for a PTC distributorship in Chakwal | [Live](https://muslim-traders.vercel.app), [Code](https://github.com/abdullahrauf245-hue/muslim-traders-2) |
+| **NUST Pulse** | Events and society discovery platform for NUST students | [Live](https://nust-pulse.vercel.app), [Code](https://github.com/abdullahrauf245-hue/Nust-society-and-portal-system-web-page) |
+| **NUST Cafe Menu** | Search, filter and sort the menus of every NUST cafe in one place | [Live](https://nustcafe.vercel.app), [Code](https://github.com/ArqamWaheed/nustcafe) |
+| **StudySnap** | Flashcards with spaced repetition that run offline in the browser, no account needed | [Live](https://study-snap1.vercel.app), [Code](https://github.com/abdullahrauf245-hue/Dev-weekend-assignment) |
+| **Kidney Transplant DBMS** | Donor and patient records on a 16-table database | [Live](https://kidneymanagement.vercel.app), [Code](https://github.com/abdullahrauf245-hue/DBS-SEM2) |
 
 ## Built with
 
-React 19, Vite, TypeScript and wouter for routing, in a pnpm workspace. The town is drawn with three.js 0.159. The font is Gabarito. The chat runs in `api/chat.ts` and uses free models through OpenRouter. Hosted on Vercel, which deploys every push to `main`.
+- **Site**: React 19, TypeScript, Vite, Tailwind CSS 4, and wouter for routing, in a pnpm workspace
+- **Town**: three.js 0.159, with every building modelled in code. It loads after the words, so the page can be read right away.
+- **Chat**: a Vercel function (`api/chat.ts`) that uses free models through OpenRouter
+- **Contributions**: [github-contributions-api](https://github.com/grubersjoe/github-contributions-api)
+- **Font**: Gabarito, served from the site itself
+- **Hosting**: Vercel, which puts every push to `main` live
 
 ## Folders
 
 ```text
 artifacts/portfolio/
-├── index.html              page head: title, description and link-preview tags
-├── api/chat.ts             answers the "Ask me" chat
+├── index.html              page head: title, description, icons and link-preview tags
+├── api/chat.ts             the "Ask me" chat: its rules, its checks and the AI call
 ├── public/
 │   ├── og/                 link-preview pictures (site.jpg and one per project)
 │   ├── work/               project screenshots (work/large has the bigger copies)
 │   ├── icons/              tool icons
-│   ├── me.webp             my photo
+│   ├── favicon.svg         tab icon (also favicon.ico and apple-touch-icon.png)
 │   └── Muhammad_Abdullah_CV.pdf
 ├── scripts/
+│   ├── chat-check.mjs      asks a running site's chat 15 test questions
 │   ├── og-images.mjs       draws the pictures in public/og
 │   └── og-town.jpg         background of the site's link-preview picture
 ├── src/
@@ -45,20 +71,21 @@ artifacts/portfolio/
 │   ├── site/contributions.ts  loads the GitHub contributions
 │   └── town/
 │       ├── Town.tsx        the home page
-│       ├── Chat.tsx        the "Ask me" chat
-│       ├── daylight.ts     day or night, from the visitor's clock
+│       ├── Chat.tsx        the "Ask me" window
+│       ├── daylight.ts     day, sunset or night, from the visitor's clock
 │       ├── colors.ts       one colour per project
 │       ├── theme.css       colours and shared parts
-│       ├── town.css        home page styles
-│       ├── pages.css       styles for the other pages
+│       ├── town.css        home page styles, including phones
+│       ├── pages.css       styles for the project pages and not found
 │       └── 3d/
-│           ├── scene.ts      camera, light and the river
+│           ├── scene.ts      camera, scrolling, light and the river
 │           ├── buildings.ts  one building per project
 │           ├── scenery.ts    ground, sky, trees and the field
 │           ├── land.ts       shape of the ground and where buildings stand
 │           └── kit.ts        shared parts for the models
 ├── vite.config.ts          build, including the per-project pages
 └── vercel.json             clean URLs and the fallback to the app
+docs/readme/                pictures in this README
 ```
 
 ## Run it
@@ -72,7 +99,23 @@ pnpm run typecheck
 pnpm run build                               # output in artifacts/portfolio/dist/public
 ```
 
+The site installs on Windows and Linux. `pnpm-workspace.yaml` leaves out the Mac builds of Vite's tools, so on a Mac remove the `darwin` lines under `overrides` first.
+
 The chat needs an OpenRouter key. Put `OPENROUTER_API_KEY=...` in `artifacts/portfolio/.env` for local use (git ignores it), and in Vercel's environment variables for the live site. Without it the rest of the site works and the chat says it is not set up yet.
+
+## How the chat stays on topic
+
+1. The model first has to sort each message as on or off topic. Off topic gets a fixed "I only answer questions about Abdullah" reply.
+2. The server then checks the answer itself. Every sentence has to be made mostly of words from `data.ts`, with no code and no links that are not on the site.
+3. Each visitor gets about 15 questions every 10 minutes.
+
+After changing the rules, test them against a running site:
+
+```bash
+node artifacts/portfolio/scripts/chat-check.mjs https://devbyabdullah.vercel.app
+```
+
+This uses 15 questions of the free OpenRouter allowance. When that runs out, the chat tells visitors that the AI models are busy.
 
 ## Adding or changing a project
 
