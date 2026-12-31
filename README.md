@@ -15,7 +15,7 @@ The home page is a small 3D town by a river. The glass tower is ImagineArt, wher
 - **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions.
 - **Flood slider**: raises the river and shows which buildings are in danger. It is a toy, not a forecast.
 - **Day and night**: the sky follows the visitor's clock. A button switches between day and night.
-- **Ask me**: a chat that answers questions about me from the content in `data.ts`.
+- **Ask me**: a chat that answers questions about me from the content in `data.ts` and refuses everything else. The rules are in `api/chat.ts`, and `node artifacts/portfolio/scripts/chat-check.mjs <site url>` tests them.
 - **Contact**: email, LinkedIn and my CV. There is no message form.
 - **Link previews**: sharing the site or any project on LinkedIn, WhatsApp or X shows a picture card with the right title (see below).
 
