@@ -15,7 +15,7 @@ My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, an
 - **Projects**: 11 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card. Each project also has its own page at `/projects/<slug>`.
 - **Day and night**: the sky follows the visitor's clock, with a sunset in between. A button switches it.
 - **Experience, awards and tools**: more stops on the same walk. `/projects`, `/experience`, `/tools` and `/awards` open the home page at that part.
-- **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions.
+- **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions. A sign in the field shows my best streak, worked out from the same data.
 - **Flood slider**: on the Khabardar card. It raises the river and shows which buildings are in danger. It is a toy, not a forecast.
 - **Ask me**: an AI chat that only answers questions about me and my work.
 - **Contact**: email, LinkedIn, GitHub and my CV.

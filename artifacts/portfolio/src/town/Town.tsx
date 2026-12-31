@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { cachedContributions, loadContributions, type Day } from "@/site/contributions";
+import { cachedContributions, loadContributions, streaks, type Day } from "@/site/contributions";
 import { AWARDS, CV, EMAIL, GH, JOBS, LINKEDIN, PROJECTS, TOOLS, type Project } from "@/site/data";
 import type { Town as Town3D } from "./3d/scene";
 import { Chat, type ChatMsg } from "./Chat";
@@ -55,13 +55,16 @@ function List({ items }: { items: { name: string; date: string; sub: string }[] 
 
 function GitHub({ days }: { days: Day[] | null }) {
   const total = days?.reduce((sum, d) => sum + d.count, 0);
+  const streak = days && streaks(days);
   const best = days?.reduce((a, b) => (b.count > a.count ? b : a));
   return (
     <section id="fields">
       <div className="card">
         <div className="in">
           <h2>A year of code, planted</h2>
-          {total !== undefined && <p className="lead">{total} contributions in the last year</p>}
+          {total !== undefined && <p className="lead">{total.toLocaleString("en-US")} contributions in the last year</p>}
+          {streak && streak.best > 1 && <p className="win">Best streak: {streak.best} days in a row</p>}
+          {streak && streak.current > 1 && streak.current < streak.best && <p>Current streak: {streak.current} days.</p>}
           <p>Each plant is one day. The taller it is, the more I pushed to GitHub that day.</p>
           {best && best.count > 0 && (
             <p className="soft">Biggest day: {best.count} on {new Date(best.date).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}.</p>

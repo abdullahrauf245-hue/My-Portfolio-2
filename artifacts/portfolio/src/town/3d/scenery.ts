@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Day } from "@/site/contributions";
+import { streaks, type Day } from "@/site/contributions";
 import { DARK, GOLD, MAROON as MT, PAVE, STONE, WOOD, type Tools } from "./kit";
 import { land, MOSQUE, PAD, river, rnd, sm } from "./land";
 
@@ -93,7 +93,7 @@ export function makeGround(S: T.Scene, { std, canvas }: Tools) {
 }
 
 /* The GitHub field: one plant per day. */
-export function makeField(S: T.Scene, { kit, flat }: Tools, days: Day[]) {
+export function makeField(S: T.Scene, { kit, flat, board }: Tools, days: Day[]) {
   {
     const n = days.length,
       off = new Date(days[0].date).getUTCDay(),
@@ -105,6 +105,17 @@ export function makeField(S: T.Scene, { kit, flat }: Tools, days: Day[]) {
     G.position.set(-2, 1.8, 25);
     const bed = kit().box(30.4, 0.5, 5.4, WOOD, 0, -0.42).box(30, 0.5, 5, "#5f4835", 0, -0.38).done();
     G.add(bed, m);
+    // The sign stands at the old end of the year. A phone would cut it off, and its card says the same.
+    const sign = new T.Group();
+    sign.position.set(-10.6, 0, -1.6);
+    sign.rotation.y = -0.12;
+    sign.add(kit().box(0.22, 3.6, 0.22, WOOD, -3.1, -0.2, -0.12).box(0.22, 3.6, 0.22, WOOD, 3.1, -0.2, -0.12).done());
+    [`Best streak: ${streaks(days).best} days`, "My GitHub year"].forEach((text, i) => {
+      const b = board(text, i ? "#10293a" : "#f4f1e8", i ? "#fff" : "#10293a", 7);
+      b.position.y = 1.15 + i * 1.5;
+      sign.add(b);
+    });
+    if (innerWidth > 700) G.add(sign);
     days.forEach((d, i) => {
       const w = Math.floor((i + off) / 7),
         r = (i + off) % 7,

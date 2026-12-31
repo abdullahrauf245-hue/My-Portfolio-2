@@ -193,7 +193,7 @@ export function startTown(root: HTMLElement): Town {
     cam.fov = phone ? 38 : 32;
     clouds.visible = !phone;
     stops[0].b.max.y = stops.at(-1)!.b.max.y = phone ? 21 : 8; // on a phone the whole tower stays below the words
-    stops.find((s) => s.e.id == "fields")!.b.min.x = phone ? -1 : -14; // a wide screen shows more of the field
+    stops.find((s) => s.e.id == "fields")!.b.min.x = phone ? -1 : -18; // a wide screen shows more of the field
     const end = document.documentElement.scrollHeight - innerHeight;
     stops.forEach((s, i) => {
       const r = s.e.firstElementChild!.getBoundingClientRect(),
