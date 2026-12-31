@@ -132,7 +132,7 @@ export function startTown(root: HTMLElement): Town {
   };
   const TOWN = box([-26, 0, -14], [38, 8, 14]);
   type Shot = { p: T.Vector3; t: T.Vector3; x: number; y: number; r: number };
-  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; s0: number; s1: number; v: Shot };
+  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; long?: boolean; s0: number; s1: number; v: Shot };
   const stops = [
     { e: $("#top"), b: box([-22, 0, -14], [34, 8, 16]), d: [0.1, 0.34, 1] },
     ...[...PROJECTS.map((p) => p.slug), "work"].map((s) => ({ e: document.getElementById(s)!, b: around(s), d: DIR[s] })),
@@ -193,12 +193,14 @@ export function startTown(root: HTMLElement): Town {
     cam.fov = phone ? 38 : 32;
     clouds.visible = !phone;
     stops[0].b.max.y = stops.at(-1)!.b.max.y = phone ? 21 : 8; // on a phone the whole tower stays below the words
+    stops.find((s) => s.e.id == "fields")!.b.min.x = phone ? -1 : -14; // a wide screen shows more of the field
     const end = document.documentElement.scrollHeight - innerHeight;
     stops.forEach((s, i) => {
       const r = s.e.firstElementChild!.getBoundingClientRect(),
         y = r.top + scrollY,
         n = r.height;
       let area: number[];
+      if (phone) (s.e.firstElementChild as HTMLElement).style.top = s.e.style.minHeight = "";
       if (!i || i == stops.length - 1) {
         s.s0 = s.s1 = i ? end : 0;
         area = phone
@@ -214,11 +216,26 @@ export function startTown(root: HTMLElement): Town {
         s.s1 = Math.max(a, s.s0);
         area = [w * 0.07, w * 0.93, 84, y - s.s0 - 22];
       } else {
-        const free = h - 88;
-        s.s0 = n > free ? y - 76 : y - 72 - (free - n) / 2;
-        s.s1 = n > free ? y + n - h + 16 : s.s0;
-        const m = (w - r.right) * 0.1;
-        area = [r.right + m, w - m, 94, h * 0.93];
+        // The card is sticky (town.css): it stops here, stays while you read, then leaves. A card taller than the
+        // screen scrolls to its end first. Opened details are left out, so opening them does not move the card.
+        const card = s.e.firstElementChild as HTMLElement,
+          css = getComputedStyle(s.e),
+          more = card.querySelector("details"),
+          shut = n - (more?.open ? more.offsetHeight - more.firstElementChild!.clientHeight : 0),
+          bar = h < 500 ? 70 : 84,
+          rest = Math.max(bar, bar + (h - bar - 16 - shut) / 2),
+          top = Math.min(rest, h - 16 - n),
+          from = s.e.offsetTop + parseFloat(css.paddingTop);
+        card.style.top = `${top}px`;
+        s.long = top < rest;
+        // A long card uses up the room it is held in, so give it some more to stay at its end.
+        s.e.style.minHeight = s.long ? `${parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + n + h * 0.4}px` : "";
+        s.s0 = from - rest;
+        s.s1 = Math.max(s.s0, s.e.offsetTop + s.e.offsetHeight - parseFloat(css.paddingBottom) - n - top);
+        // The building stands in the middle of the screen, or as near to it as the card leaves room for.
+        const x0 = r.right + (h < 500 ? 0 : s.e.id == "work" ? 24 : -30), // the sign beside the tower has to stay in view
+          mid = Math.max(w / 2, x0 + w * 0.17);
+        area = [x0, Math.min(w - 12, 2 * mid - x0), 94, h * 0.93];
       }
       if (s.low) area[2] = mix(area[2], area[3], 0.42); // the field lies low in the picture, with the town behind it
       s.v = fit(s, area);
@@ -231,6 +248,7 @@ export function startTown(root: HTMLElement): Town {
   }
   const watch = new ResizeObserver(size);
   watch.observe($("main"));
+  stops.forEach((s) => watch.observe(s.e.firstElementChild!));
   addEventListener("resize", size, { signal });
   size();
   const pos = V(),
@@ -431,6 +449,31 @@ export function startTown(root: HTMLElement): Town {
       if (!a) return;
       e.preventDefault();
       go(a.getAttribute("href")!.slice(1));
+    },
+    { signal },
+  );
+
+  // Stopping halfway between two stops leaves half a card on screen, so go on to the one you were heading for.
+  let was = scrollY,
+    down = true,
+    rested = scrollY;
+  addEventListener(
+    "scroll",
+    () => {
+      if (scrollY != was) down = scrollY > was;
+      was = scrollY;
+    },
+    { signal, passive: true },
+  );
+  addEventListener(
+    "scrollend",
+    () => {
+      if (phone || calm) return;
+      const i = stops.findIndex((s, i) => stops[i + 1] && scrollY > s.s1 + 2 && scrollY < stops[i + 1].s0 - 2);
+      // A long card you have not seen the end of yet stops there first.
+      const unread = i >= 0 && stops[i].long && rested < stops[i].s1 - 2;
+      rested = scrollY;
+      if (i >= 0) scrollTo({ top: down && !unread ? stops[i + 1].s0 : stops[i].s1, behavior: "smooth" });
     },
     { signal },
   );

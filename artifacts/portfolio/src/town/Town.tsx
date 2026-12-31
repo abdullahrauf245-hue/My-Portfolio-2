@@ -119,14 +119,21 @@ export function Town({ section }: { section?: string }) {
       if (!m?.open) return;
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(e.target as Node)) m.open = false;
     };
-    // Opening "What it does" keeps the line you clicked in place, although the card is centred.
+    // Opening "What it does" keeps the line you clicked in place, although the card gets taller.
     const details = (e: MouseEvent) => {
       const s = (e.target as Element).closest<HTMLElement>(".in summary");
       if (!s) return;
       e.preventDefault();
       const y = s.getBoundingClientRect().top;
       const d = s.parentElement as HTMLDetailsElement;
+      const card = d.closest<HTMLElement>(".card")!, top = card.getBoundingClientRect().top;
       d.open = !d.open;
+      if (getComputedStyle(card).position === "sticky") {
+        // Scroll to where the card, before it sticks, has its top at the same height as now.
+        const part = card.parentElement!;
+        scrollTo({ top: part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - top, behavior: "instant" });
+        return;
+      }
       scrollBy({ top: s.getBoundingClientRect().top - y, behavior: "instant" });
     };
     const el = root.current!;

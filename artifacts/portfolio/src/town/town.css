@@ -93,10 +93,10 @@
     pointer-events: none;
   }
   section {
-    min-height: 135vh;
+    min-height: 160vh;
     display: flex;
-    align-items: center;
-    padding: 120px max(16px, 4vw) 50px;
+    align-items: flex-start;
+    padding: 22vh max(16px, 4vw);
   }
   section > div {
     pointer-events: auto;
@@ -139,6 +139,10 @@
     width: min(440px, 100%);
     overflow: hidden;
     box-shadow: 0 30px 60px -24px rgba(8, 26, 44, 0.5);
+  }
+  /* Stays put while you read it; scene.ts sets where. */
+  section > .card {
+    position: sticky;
   }
   .card > img {
     display: block;
@@ -411,6 +415,9 @@
     header .hide {
       display: none;
     }
+    section > .card {
+      position: static;
+    }
     #map .phone {
       display: flex;
     }
@@ -477,6 +484,9 @@
   &.flat canvas,
   &.flat #flood {
     display: none;
+  }
+  &.flat section > .card {
+    position: static;
   }
   &.flat section {
     min-height: 0;
