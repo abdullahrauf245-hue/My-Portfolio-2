@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
 ## Project Name: Muhammad Abdullah — Developer Portfolio
-**Target URL**: [devbyabdullah.vercel.app](https://devbyabdullah.vercel.app)  
+**Target URL**: [abdullahrauf.dev](https://abdullahrauf.dev)  
 **Status**: Live / Production  
 **Author**: Muhammad Abdullah  
 
