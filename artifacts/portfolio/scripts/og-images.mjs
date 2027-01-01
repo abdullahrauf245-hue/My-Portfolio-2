@@ -2,6 +2,8 @@
    LinkedIn, WhatsApp and others show these when someone pastes a link (see og:image in index.html
    and the projectPages plugin in vite.config.ts).
 
+   Apps keep the picture they saw first. After redrawing site.jpg, raise the ?v= number in index.html, so they fetch it again.
+
    Run it again after changing a project's name, line or screenshot:
      node scripts/og-images.mjs
    It needs Google Chrome (the Mac app, google-chrome on the PATH, or set CHROME) and Python with Pillow.
@@ -49,7 +51,7 @@ function siteCard() {
   <img src="${file("me.webp")}" style="position:absolute; left:48px; top:44px; width:132px; height:132px; object-fit:cover; object-position:50% 18%; border-radius:50%; border:5px solid #fff;">
   <div style="position:absolute; left:204px; top:42px;">
     <h1 style="font-size:72px; white-space:nowrap">Muhammad Abdullah</h1>
-    <p style="margin-top:12px; font-size:25px; font-weight:600; white-space:nowrap">Product intern at ImagineArt. Data Science student at NUST Islamabad.</p>
+    <p style="margin-top:12px; font-size:24px; line-height:1.25; font-weight:600; white-space:nowrap">Product intern at ImagineArt.<br>Data Science student at NUST Islamabad.</p>
   </div>
   <p style="position:absolute; left:48px; bottom:40px; padding:8px 18px; border-radius:12px; background:#fff; font-size:24px; font-weight:600">${SITE_HOST}</p>`);
 }
