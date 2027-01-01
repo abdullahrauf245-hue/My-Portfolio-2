@@ -150,6 +150,9 @@
       animation: nudge 1.5s ease-in-out infinite alternate;
     }
   }
+  .slow .small {
+    display: none;
+  }
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -383,15 +386,77 @@
     }
   }
   @media (max-width: 600px), (max-width: 900px) and (orientation: portrait) {
+    /* One swipe, one stop: the picture on top, its whole card below. A tall card makes its section taller and scrolls inside it. */
+    html:has(&) {
+      scroll-snap-type: y mandatory;
+    }
     section {
       align-items: flex-end;
       justify-content: center;
-      padding: 60svh 12px 12px;
-      min-height: 112svh;
+      padding: max(210px, 32svh) 10px 12px;
+      min-height: 100svh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    h2 {
+      font-size: 29px;
+      margin-bottom: 8px;
+    }
+    .lead {
+      font-size: 17px;
+      margin-bottom: 4px;
+    }
+    .win {
+      font-size: 15px;
+      margin-bottom: 8px !important;
+    }
+    .in details {
+      margin-bottom: 6px;
+    }
+    .in .row {
+      gap: 8px;
+    }
+    .in .row .btn {
+      flex: 1 1 auto;
+      padding: 0 8px;
+      font-size: 15px;
+    }
+    #flood {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0 12px;
+      padding: 4px 12px 6px;
+      margin: 8px 0 0;
+    }
+    #flood output {
+      grid-column: 1 / -1;
+    }
+    #flood output {
+      min-height: 4.2em;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    #work,
+    #awards {
+      padding-top: 44svh;
+    }
+    /* These lists are taller than the screen: a flick stops at their end too, so nothing is skipped. */
+    #work > .card,
+    #awards > .card {
+      scroll-snap-align: end;
+      scroll-snap-stop: always;
+      scroll-margin-bottom: 12px;
     }
     /* Fixed heights, so the picture does not jump when the browser bars slide away. */
     canvas {
       height: 100lvh;
+    }
+    .slow .big {
+      display: none;
+    }
+    .slow .small {
+      display: inline;
     }
     #top {
       justify-content: flex-start;
@@ -432,7 +497,7 @@
       display: none;
     }
     .in {
-      padding: 20px;
+      padding: 18px 18px 16px;
     }
     header .hide {
       display: none;

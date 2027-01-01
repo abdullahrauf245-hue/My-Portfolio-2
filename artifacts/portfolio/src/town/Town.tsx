@@ -131,6 +131,8 @@ export function Town({ section }: { section?: string }) {
       const d = s.parentElement as HTMLDetailsElement;
       const card = d.closest<HTMLElement>(".card")!, top = card.getBoundingClientRect().top;
       d.open = !d.open;
+      // On a phone the page is snapped to this section and the card opens upwards; scrolling would snap to another project.
+      if (getComputedStyle(card.parentElement!).scrollSnapAlign !== "none") return;
       if (getComputedStyle(card).position === "sticky") {
         // Scroll to where the card, before it sticks, has its top at the same height as now.
         const part = card.parentElement!;
@@ -177,7 +179,7 @@ export function Town({ section }: { section?: string }) {
               <button type="button" className="btn" onClick={() => setAsking(true)}>Ask me</button>
             </div>
           </div>
-          <p className="slow">Scroll slowly to see every project</p>
+          <p className="slow"><span className="big">Scroll slowly to see every project</span><span className="small">Swipe up to see every project</span></p>
         </section>
         <div id="stops">{PROJECTS.map((p) => <Stop key={p.slug} p={p} />)}</div>
         <section id="work">

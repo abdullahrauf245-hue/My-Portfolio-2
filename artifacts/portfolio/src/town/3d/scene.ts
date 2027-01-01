@@ -66,7 +66,7 @@ export function startTown(root: HTMLElement): Town {
     [0, "#7fb2d9", "#e3edf0", "#ffe9cc", 2.5, 0.55, 34, 30, 0],
     [0.3, "#6aa6d6", "#dfeaf0", "#fff6ea", 2.7, 0.6, 14, 44, 0],
     [0.55, "#7ba3c4", "#f3e2c6", "#ffdfb4", 2.6, 0.6, -26, 28, 0],
-    [0.72, "#7d7fa6", "#f0b994", "#ffb27a", 2.1, 0.6, -34, 17, 0.5],
+    [0.72, "#4a4f80", "#d98f72", "#ffb27a", 2.1, 0.6, -34, 17, 0.5],
     [0.86, "#2c3860", "#8d7793", "#a9aede", 0.9, 0.7, -20, 28, 0.9],
     [1, "#0c1730", "#2c4166", "#a9bdf0", 0.75, 0.6, 16, 38, 1],
   ];
@@ -211,10 +211,10 @@ export function startTown(root: HTMLElement): Town {
               ? [w * (i ? 0.3 : 0.4), w * 1.03, h * 0.42, h * 0.94]
               : [-w * 0.02, w * 1.02, h * 0.47, h - 84];
       } else if (phone) {
-        const a = y + n - vis + 12;
-        s.s0 = Math.min(a, y - vis * 0.44);
-        s.s1 = Math.max(a, s.s0);
-        area = [w * 0.07, w * 0.93, 84, y - s.s0 - 22];
+        // The page snaps to each section (town.css), so the camera rests there, and while a tall one scrolls.
+        s.s0 = s.e.offsetTop;
+        s.s1 = Math.max(s.s0, s.s0 + s.e.offsetHeight - vis);
+        area = [w * 0.07, w * 0.93, 74, y - s.s0 - 16];
       } else {
         // The card is sticky (town.css): it stops here, stays while you read, then leaves. A card taller than the
         // screen scrolls to its end first. Opened details are left out, so opening them does not move the card.
@@ -285,9 +285,9 @@ export function startTown(root: HTMLElement): Town {
       a = A.v,
       b = Z.v;
     let f = Math.min(1, Math.max(0, (c - A.s1) / Math.max(1, Z.s0 - A.s1)));
-    // On a laptop one card fades out before the next fades in.
+    // One card fades out before the next fades in.
     stops.forEach((s, n) => {
-      const o = phone || calm ? "" : String(n == i ? 1 - sm(0.05, 0.4, f) : n == i + 1 ? sm(0.6, 0.95, f) : 0),
+      const o = calm ? "" : String(n == i ? 1 - sm(0.05, 0.4, f) : n == i + 1 ? sm(0.6, 0.95, f) : 0),
         style = (s.e.firstElementChild as HTMLElement).style;
       if (style.opacity != o) style.opacity = o;
     });

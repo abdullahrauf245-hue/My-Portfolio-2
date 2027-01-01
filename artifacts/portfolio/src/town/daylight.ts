@@ -26,7 +26,7 @@ function subscribe(listener: () => void) {
 
 export function useDaylight() {
   const now = useSyncExternalStore(subscribe, light);
-  const night = now > 0.8;
+  const night = now > 0.62; // from sunset on, dark words on the sky are hard to read
   return {
     light: now,
     night,

@@ -52,7 +52,7 @@ ALWAYS OFF
 ANSWERS
 Use only the facts, in the third person ("he"), in 1 to 4 short sentences of plain text. No markdown at all: no asterisks, no bullet lists, no [text](url) links; write bare URLs. Never show the slugs in square brackets.
 For a greeting, say hello and offer to talk about his projects, jobs or how to reach him.
-When you mention a project, add its case study link. If the question is about him but the facts do not cover it, it is still ON: say you don't know and suggest emailing him at ${EMAIL}. Never invent numbers, dates, employers or skills.
+When you mention a project, add its case study link. If the question is about him but the facts do not cover it, it is still ON: say you don't know and suggest emailing him at ${EMAIL}. Never invent numbers, dates, employers or skills. The facts do not say when a project was built, so never give a build year; 2022 is the year of the floods, not of Khabardar.
 
 FACTS
 ${facts}`;
