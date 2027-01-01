@@ -2,9 +2,9 @@
 
 My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, and every other building is one of my projects. Scroll to walk through it.
 
-**Live:** [devbyabdullah.vercel.app](https://devbyabdullah.vercel.app)
+**Live:** [abdullahrauf.dev](https://abdullahrauf.dev)
 
-[![The town by day](docs/readme/day.jpg)](https://devbyabdullah.vercel.app)
+[![The town by day](docs/readme/day.jpg)](https://abdullahrauf.dev)
 
 | At night | At a project |
 | --- | --- |
@@ -112,7 +112,7 @@ The chat needs an OpenRouter key. Put `OPENROUTER_API_KEY=...` in `artifacts/por
 After changing the rules, test them against a running site:
 
 ```bash
-node artifacts/portfolio/scripts/chat-check.mjs https://devbyabdullah.vercel.app
+node artifacts/portfolio/scripts/chat-check.mjs https://abdullahrauf.dev
 ```
 
 This uses 15 questions of the free OpenRouter allowance. When that runs out, the chat tells visitors that the AI models are busy.
