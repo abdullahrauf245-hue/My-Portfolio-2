@@ -1,5 +1,5 @@
 /* Asks a running site's chat real questions and checks that it answers the ones about Abdullah
-   and refuses the rest: node scripts/chat-check.mjs https://devbyabdullah.vercel.app
+   and refuses the rest: node scripts/chat-check.mjs https://abdullahrauf.dev
    Keep it to 15 questions: the chat allows 15 per visitor every 10 minutes. */
 const site = process.argv[2] ?? "http://localhost:5173";
 const REFUSED = /^I only answer questions about Abdullah/;
