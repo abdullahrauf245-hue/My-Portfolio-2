@@ -39,7 +39,7 @@ function Stop({ p }: { p: Project }) {
             <Link className="more" href={`/projects/${p.slug}`}>Open the full project page</Link>
           </details>
           <div className="row">
-            {p.live && <a className="btn main" href={p.live} {...out}>Open the site</a>}
+            {p.live && <a className="btn main" href={p.live} {...out}>{p.play ? "Play the game" : "Open the site"}</a>}
             {p.demo && <a className="btn" href={p.demo} {...out}>Watch the demo</a>}
             {p.repo && <a className={p.live ? "btn" : "btn main"} href={p.repo} {...out}>Read the code</a>}
           </div>

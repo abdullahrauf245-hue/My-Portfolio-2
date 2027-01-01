@@ -4,6 +4,7 @@ export const COLOR: Record<string, string> = {
   jarvis: "#12b5cb",
   "body-band": "#a8445f",
   intrux: "#c9722e",
+  heist: "#3d4b63",
   internpulse: "#746c98",
   "whatsapp-scheduler": "#39735a",
   "muslim-traders": "#6b0f24",

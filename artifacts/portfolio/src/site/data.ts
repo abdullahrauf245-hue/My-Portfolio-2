@@ -24,6 +24,7 @@ export const NAV = [
    img: a screenshot in public/work (public/work/large holds the bigger copy for the page).
    mock: a text thumbnail for projects with no screenshot.
    caption: one line under the screenshot on the project's page, saying what it shows.
+   play: live is a game, so its button says "Play the game".
    team: built with classmates. role: what I did on it. */
 export type Project = {
   slug: string;
@@ -39,6 +40,7 @@ export type Project = {
   award?: string;
   stack: string[];
   live?: string;
+  play?: boolean;
   demo?: string;
   repo?: string;
   img?: string;
@@ -101,6 +103,23 @@ export const PROJECTS: Project[] = [
     stack: ["Python", "YOLOv8", "FastAPI", "Next.js", "Supabase", "Redis"],
     repo: `${GH}/Zemt-Intrux`,
     mock: "intrux",
+  },
+  {
+    slug: "heist", name: "Heist", kind: "Stealth game",
+    sub: "A stealth game in C++: take the gold and get out before five guards catch you",
+    about: "Every round builds a new 15-room building. You take the gold from the room farthest away and carry it back to the green exit while five guards patrol. Taking it sets off an alarm that sends every guard after you. We wrote every data structure behind it ourselves, for the Data Structures and Algorithms course at NUST.",
+    role: "The building generator, the guards' chase routes and the game loop, with the Dijkstra and Kruskal code behind them.",
+    points: [
+      "Kruskal's algorithm picks the doors so every room can be reached, then three more doors open so you can't get trapped as easily",
+      "Guards hunt you along the cheapest route with Dijkstra. Dark rooms slow them down, so cutting through the dark buys you time",
+      "Guards see in cones that stop at walls and get shorter in the dark",
+      "All 161 tests pass, and the game runs in the browser",
+    ],
+    team: true,
+    stack: ["C++", "raylib", "CMake", "WebAssembly"],
+    live: "https://abdullahrauf245-hue.itch.io/heist", play: true,
+    img: "heist",
+    caption: "The alarm has gone off: every guard is hunting, and the red lines are their routes to the player.",
   },
   {
     slug: "internpulse", name: "InternPulse", kind: "Intern reviews",

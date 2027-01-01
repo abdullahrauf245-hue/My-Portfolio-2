@@ -118,6 +118,7 @@ export function startTown(root: HTMLElement): Town {
       jarvis: 5.6,
       internpulse: 8.4,
       "muslim-traders": 6.9,
+      heist: 6.6,
       "nust-cafe": 4.6,
       studysnap: 6,
       "nust-pulse": 5,
@@ -372,7 +373,7 @@ export function startTown(root: HTMLElement): Town {
     const k = [3, 2, 1].find((i) => by[i].length),
       l = k ? by[k] : [];
     const now =
-      (k ? `${RN[k]}: ${l.slice(0, 2).join(", ")}${l.length > 2 ? ` and ${l.length - 2} more` : ""}.` : "All 11 buildings are safe.") +
+      (k ? `${RN[k]}: ${l.slice(0, 2).join(", ")}${l.length > 2 ? ` and ${l.length - 2} more` : ""}.` : `All ${pins.length} buildings are safe.`) +
       `<span>${RN.map((n, i) => `<i style="background:${RC[i]}"></i>${by[i].length} ${n}`)
         .map((x) => `<b>${x}</b>`)
         .join("")}</span>`;

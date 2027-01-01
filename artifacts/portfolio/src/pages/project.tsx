@@ -34,7 +34,7 @@ export default function ProjectPage({ project: p }: { project: Project }) {
           {p.course && <li>{p.course}</li>}
         </ul>
         <div className="row">
-          {p.live && <a className={cls("live")} href={p.live} target="_blank" rel="noreferrer">Live site</a>}
+          {p.live && <a className={cls("live")} href={p.live} target="_blank" rel="noreferrer">{p.play ? "Play the game" : "Live site"}</a>}
           {p.demo && <a className={cls("demo")} href={p.demo} target="_blank" rel="noreferrer">Demo video</a>}
           {p.repo && <a className={cls("repo")} href={p.repo} target="_blank" rel="noreferrer">Code on GitHub</a>}
         </div>

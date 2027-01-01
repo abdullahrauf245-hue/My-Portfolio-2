@@ -157,7 +157,13 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
     l.position.z = 0.45;
     const beam = new T.Mesh(
       new T.ConeGeometry(1.7, 7, 28, 1, true).translate(0, -3.5, 0).rotateX(-Math.PI / 2),
-      new T.MeshBasicMaterial({ color: "#fff3c8", transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide }),
+      new T.MeshBasicMaterial({
+        color: "#fff3c8",
+        transparent: true,
+        opacity: 0.1,
+        depthWrite: false,
+        side: T.DoubleSide,
+      }),
     );
     beam.position.z = 0.5;
     beam.raycast = () => {};
@@ -191,7 +197,13 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
     for (let i = 0; i < 5; i++) {
       const m = new T.Mesh(
         G,
-        flat(GOLD, { metalness: 0.8, roughness: 0.3, envMapIntensity: 1, emissive: "#ffae00", emissiveIntensity: 0.12 }),
+        flat(GOLD, {
+          metalness: 0.8,
+          roughness: 0.3,
+          envMapIntensity: 1,
+          emissive: "#ffae00",
+          emissiveIntensity: 0.12,
+        }),
       );
       m.position.set((i - 2) * 0.68, 7.95, 1.7);
       m.castShadow = true;
@@ -252,7 +264,12 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
     }
     const m = new T.Mesh(
-      new T.ExtrudeGeometry(s, { depth: 0.16, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }).center(),
+      new T.ExtrudeGeometry(s, {
+        depth: 0.16,
+        bevelSize: 0.03,
+        bevelThickness: 0.03,
+        bevelSegments: 2,
+      }).center(),
       flat(MT, { roughness: 0.35, envMapIntensity: 0.8 }),
     );
     m.castShadow = true;
@@ -541,6 +558,38 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       g.add(b);
     });
   }
+
+  // Heist: a bank with a gold vault door, the green exit, guards outside and an alarm on the roof
+  k = kit()
+    .box(6, 3.5, 3.6, "#56657d")
+    .box(6.4, 0.3, 4, "#3d4b63", 0, 3.5)
+    .box(6.3, 0.35, 3.9, "#3d4b63")
+    .geo(Q(new T.CylinderGeometry(1.15, 1.15, 0.3, 36), -0.9, 1.55, 1.85, 0, Math.PI / 2), "#2b3546")
+    .geo(Q(new T.CylinderGeometry(0.95, 0.95, 0.3, 36), -0.9, 1.55, 1.95, 0, Math.PI / 2), GOLD)
+    .geo(Q(new T.TorusGeometry(0.42, 0.06, 8, 28), -0.9, 1.55, 2.2), "#2b3546")
+    .box(1.1, 2, 0.14, "#2fae6b", 1.9, 0, 1.82)
+    .box(1.3, 2.15, 0.1, "#2b3546", 1.9, 0, 1.79)
+    .cyl(0.3, 0.36, 0.25, "#2b3546", 2.2, 3.8, 0.6)
+    .geo(Q(new T.SphereGeometry(0.3, 20, 14), 2.2, 4.15, 0.6), "#e63946");
+  for (let i = 0; i < 7; i++)
+    k.box(0.5, 0.35, 0.5, "#6b7c96", -2.85 + i * 0.95, 3.8, 1.7).box(0.5, 0.35, 0.5, "#6b7c96", -2.85 + i * 0.95, 3.8, -1.7);
+  for (const a of [0, 1.047, 2.094]) k.geo(Q(new T.BoxGeometry(0.84, 0.07, 0.07), -0.9, 1.55, 2.2, 0, 0, a), "#2b3546");
+  // Gold bars in a pile on the roof
+  for (const [x, y] of [
+    [-1.7, 0],
+    [-0.9, 0],
+    [-0.1, 0],
+    [-1.3, 0.35],
+    [-0.5, 0.35],
+    [-0.9, 0.7],
+  ])
+    k.box(0.7, 0.3, 1.1, GOLD, x, 3.8 + y, 0);
+  for (const [x, z] of [
+    [-2.6, 3.1],
+    [0.6, 3.1],
+  ])
+    k.cyl(0.2, 0.26, 0.8, "#e63946", x, 0, z, 14).geo(Q(new T.SphereGeometry(0.2, 14, 10), x, 1, z), "#a3262f");
+  place("heist", k, ["Heist", "#3d4b63"], 3.25, 2.1, 2.2);
 
   return { B, paving, siren, mind, rings, heart, eye, beam: eyeBeam, hh, mm, coin, steam, skin, led };
 }

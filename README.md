@@ -12,7 +12,7 @@ My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, an
 
 ## What's on it
 
-- **Projects**: 11 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card. Each project also has its own page at `/projects/<slug>`.
+- **Projects**: 12 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card. Each project also has its own page at `/projects/<slug>`.
 - **Day and night**: the sky follows the visitor's clock, with a sunset in between. A button switches it.
 - **Experience, awards and tools**: more stops on the same walk. `/projects`, `/experience`, `/tools` and `/awards` open the home page at that part.
 - **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions. A sign in the field shows my best streak, worked out from the same data.
@@ -31,6 +31,7 @@ Browsers that can't show 3D get a plain page with the same words. If a visitor h
 | **Jarvis 2.0** | Fully offline AI voice assistant with tool calling, face unlock and a Next.js HUD | [Code](https://github.com/abdullahrauf245-hue/Jarvis-myversion) |
 | **Body Band** | Music from your heartbeat and breath, read through a webcam | [Live](https://bodyband.vercel.app), [Code](https://github.com/abdullahrauf245-hue/BODY-BAND) |
 | **IntruX** | AI home intrusion detection: YOLOv8 on camera feeds with an operator dashboard | [Code](https://github.com/abdullahrauf245-hue/Zemt-Intrux) |
+| **Heist** | A stealth game in C++: take the gold and get out before five guards catch you. Built with classmates | [Play](https://abdullahrauf245-hue.itch.io/heist) |
 | **InternPulse** | Reviews of internships at NSTP companies and SEECS labs, with filters, company pages and a 3-step review form | [Live](https://intern-rating-portal.vercel.app), [Code](https://github.com/abdullahrauf245-hue/Intern-portal) |
 | **WhatsApp Scheduler** | Self-hosted app that sends WhatsApp messages at a set time, once or on repeat, with templates and contacts | [Code](https://github.com/abdullahrauf245-hue/Whatsapp-Message-Scheduler-) |
 | **Muslim Traders** | Website for a PTC distributorship in Chakwal | [Live](https://muslim-traders.vercel.app), [Code](https://github.com/abdullahrauf245-hue/muslim-traders-2) |

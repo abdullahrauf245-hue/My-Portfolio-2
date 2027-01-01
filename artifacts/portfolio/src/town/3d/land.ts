@@ -24,6 +24,7 @@ export const PAD: Record<string, Spot> = {
   "nust-pulse": [12.6, 11.4, 0.96],
   internpulse: [34.5, -11.8, 1.06],
   "kidney-dbms": [-16, 11.6, 1.16],
+  heist: [33.4, 11.8, 1.26],
   intrux: [4.4, -12, 1.34],
   work: [15, -16.5, 1.4],
   awards: [-31, -13, 1.4],
@@ -36,6 +37,7 @@ const PLOT: Record<string, [number, number]> = {
   "muslim-traders": [10.6, 6.4],
   "nust-pulse": [7.4, 6.4],
   "nust-cafe": [8, 8.6],
+  heist: [7.6, 7.4],
   work: [14, 13],
   awards: [6, 6],
 };

@@ -151,6 +151,7 @@ export const DIR: Record<string, [number, number, number]> = {
   "nust-cafe": [0.3, 0.36, 1],
   studysnap: [0.16, 0.36, 1],
   "kidney-dbms": [0.32, 0.36, 1],
+  heist: [0.3, 0.36, 1],
   work: [0.2, 0.13, 1],
   awards: [0.3, 0.26, 1],
 };
@@ -353,7 +354,8 @@ export function makeScenery(
     const L: number[][] = [];
     for (let x = -45; x <= 45; x += 7.5)
       for (const s of [-1, 1]) L.push([x + (s > 0 ? 3.7 : 0), 0.13, river(x + (s > 0 ? 3.7 : 0)) + s * 5.05, 1]);
-    const q = kit().cyl(0.05, 0.08, 2.5, DARK, 0, 0, 0, 8).cyl(0.17, 0.12, 0.08, DARK, 0, 2.82, 0, 10).done().children[0] as T.Mesh;
+    const q = kit().cyl(0.05, 0.08, 2.5, DARK, 0, 0, 0, 8).cyl(0.17, 0.12, 0.08, DARK, 0, 2.82, 0, 10).done()
+      .children[0] as T.Mesh;
     const post = inst(q.geometry, solid, L);
     post.receiveShadow = false;
     inst(new T.CylinderGeometry(0.13, 0.09, 0.32, 10).translate(0, 2.66, 0), led, L).castShadow = false;
@@ -371,7 +373,13 @@ export function makeScenery(
       x.fillRect(0, 0, 512, 256);
     }
   });
-  const cloudM = new T.SpriteMaterial({ map: puff, transparent: true, opacity: 0.9, depthWrite: false, fog: false }),
+  const cloudM = new T.SpriteMaterial({
+      map: puff,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      fog: false,
+    }),
     clouds = new T.Group();
   for (let i = 0; i < 6; i++) {
     const c = new T.Sprite(cloudM);
@@ -434,7 +442,14 @@ export function makeScenery(
         3,
       ),
     ),
-    new T.PointsMaterial({ color: "#fff", size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0, fog: false }),
+    new T.PointsMaterial({
+      color: "#fff",
+      size: 1.8,
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0,
+      fog: false,
+    }),
   );
   S.add(night);
 
