@@ -1,7 +1,7 @@
 import { Briefcase, Folder, Home as HomeIcon, Trophy, Wrench } from "lucide-react";
 
 /* The live site. Link previews (og:image and og:url) need full addresses, so they are built from this. */
-export const SITE_HOST = "devbyabdullah.vercel.app";
+export const SITE_HOST = "abdullahrauf.dev";
 export const SITE_URL = `https://${SITE_HOST}`;
 
 export const GH_USER = "abdullahrauf245-hue";
