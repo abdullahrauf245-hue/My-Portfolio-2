@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { AWARDS, EMAIL, GH, JOBS, LINKEDIN, PROJECTS, SITE_URL, TOOLS, type Project } from "./src/site/data";
+import { HOME_NIGHT, PAGE_NIGHT, SKY_SCRIPT } from "./src/town/daylight";
 
 const rawPort = process.env.PORT || "5173";
 const port = Number(rawPort);
@@ -16,10 +17,16 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH || "/";
 
+/* The sky's colour is set before the first paint (see daylight.ts). */
+function skyScript(): Plugin {
+  return { name: "sky-script", transformIndexHtml: () => [{ tag: "script", children: SKY_SCRIPT, injectTo: "head" }] };
+}
+
 /* LinkedIn, WhatsApp and other link previews read the page's HTML without running its JavaScript,
    so every page would show the homepage's title and picture. This writes projects/<slug>.html,
    a copy of index.html with that project's title, line and picture (public/og/<slug>.jpg).
-   vercel.json's cleanUrls serves it at /projects/<slug>; the app then loads as usual. */
+   vercel.json's cleanUrls serves it at /projects/<slug>; the app then loads as usual.
+   It also writes 404.html, which Vercel serves with status 404 for every address that does not exist. */
 function projectPages(): Plugin {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const set = (html: string, pattern: RegExp, value: string) => {
@@ -35,6 +42,9 @@ function projectPages(): Plugin {
       let index = readFileSync(path.join(outDir, "index.html"), "utf8");
       writeFileSync(path.join(outDir, "index.html"), withContent(index, homeLd(), homeHtml()));
       writeFileSync(path.join(outDir, "sitemap.xml"), sitemap());
+      if (!index.includes(HOME_NIGHT)) throw new Error("projectPages: index.html has no sky script");
+      index = index.replaceAll(HOME_NIGHT, PAGE_NIGHT); // these pages have their own night sky
+      writeFileSync(path.join(outDir, "404.html"), notFoundHtml(set(set(index, /(<title>)[^<]*(<\/title>)/, "Not found | Muhammad Abdullah"), tag("name", "robots"), "noindex")));
       mkdirSync(path.join(outDir, "projects"), { recursive: true });
       for (const p of PROJECTS) {
         const url = `${SITE_URL}/projects/${p.slug}`;
@@ -132,6 +142,12 @@ ${p.points ? `<h2>What it does</h2><ul>${p.points.map((x) => `<li>${h(x)}</li>`)
 <h2>More projects</h2>${projectLinks()}</main>`;
 }
 
+/* The homepage's description, canonical link and preview tags don't belong on a page that does not exist. */
+function notFoundHtml(html: string) {
+  const bare = html.replace(/^\s*<!-- Link previews[\s\S]*?-->\n/m, "").replace(/^\s*<(link rel="canonical"|meta (name="(description|twitter:)|property="og:))[^>]*>\n/gm, "");
+  return withContent(bare, "", `<main class="prerender"><h1>This page isn't in the town.</h1><p>Error 404. The link may be old or mistyped.</p><p><a href="/">Back to the town</a></p></main>`);
+}
+
 function withContent(html: string, json: string, body: string) {
   if (!html.includes('<div id="root"></div>')) throw new Error("projectPages: index.html has no empty #root");
   return html.replace("</head>", `  ${json}\n</head>`).replace('<div id="root"></div>', `<div id="root">${body}</div>`);
@@ -177,6 +193,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    skyScript(),
     projectPages(),
     localApi(),
     ...(process.env.NODE_ENV !== "production" &&

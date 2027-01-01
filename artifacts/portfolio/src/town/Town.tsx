@@ -94,7 +94,7 @@ export function Town({ section }: { section?: string }) {
   useEffect(() => {
     let gone = false;
     loadContributions().then((d) => { if (!gone) setDays(d); }, () => {});
-    const hash = section ?? decodeURIComponent(location.hash.slice(1));
+    const hash = decodeURIComponent(location.hash.slice(1)) || section || "";
     const id = ALIAS[hash] ?? hash;
     // The signs are drawn on canvases, so the font has to be there first.
     const font = Promise.race([document.fonts.load('800 40px "Gabarito Variable"'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
@@ -122,30 +122,9 @@ export function Town({ section }: { section?: string }) {
       if (!m?.open) return;
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(e.target as Node)) m.open = false;
     };
-    // Opening "What it does" keeps the line you clicked in place, although the card gets taller.
-    const details = (e: MouseEvent) => {
-      const s = (e.target as Element).closest<HTMLElement>(".in summary");
-      if (!s) return;
-      e.preventDefault();
-      const y = s.getBoundingClientRect().top;
-      const d = s.parentElement as HTMLDetailsElement;
-      const card = d.closest<HTMLElement>(".card")!, top = card.getBoundingClientRect().top;
-      d.open = !d.open;
-      // On a phone the page is snapped to this section and the card opens upwards; scrolling would snap to another project.
-      if (getComputedStyle(card.parentElement!).scrollSnapAlign !== "none") return;
-      if (getComputedStyle(card).position === "sticky") {
-        // Scroll to where the card, before it sticks, has its top at the same height as now.
-        const part = card.parentElement!;
-        scrollTo({ top: part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - top, behavior: "instant" });
-        return;
-      }
-      scrollBy({ top: s.getBoundingClientRect().top - y, behavior: "instant" });
-    };
-    const el = root.current!;
     addEventListener("pointerdown", shut);
     addEventListener("keydown", shut);
-    el.addEventListener("click", details);
-    return () => { removeEventListener("pointerdown", shut); removeEventListener("keydown", shut); el.removeEventListener("click", details); };
+    return () => { removeEventListener("pointerdown", shut); removeEventListener("keydown", shut); };
   }, []);
 
   return (
@@ -179,7 +158,7 @@ export function Town({ section }: { section?: string }) {
               <button type="button" className="btn" onClick={() => setAsking(true)}>Ask me</button>
             </div>
           </div>
-          <p className="slow"><span className="big">Scroll slowly to see every project</span><span className="small">Swipe up to see every project</span></p>
+          <p className="slow">Scroll to explore</p>
         </section>
         <div id="stops">{PROJECTS.map((p) => <Stop key={p.slug} p={p} />)}</div>
         <section id="work">
@@ -218,8 +197,8 @@ export function Town({ section }: { section?: string }) {
               <a className="btn" href={GH} {...out}>GitHub</a>
               <a className="btn" href={CV} {...out}>Open my CV</a>
             </div>
-            <p className="foot">Muhammad Abdullah, Islamabad, {new Date().getFullYear()}</p>
           </div>
+          <p className="foot">Muhammad Abdullah, Islamabad, {new Date().getFullYear()}</p>
         </section>
       </main>
       <div id="tip" role="status" />

@@ -25,7 +25,8 @@ export const NAV = [
    mock: a text thumbnail for projects with no screenshot.
    caption: one line under the screenshot on the project's page, saying what it shows.
    play: live is a game, so its button says "Play the game".
-   team: built with classmates. role: what I did on it. */
+   team: built with classmates. role: what I did on it.
+   ai: the project itself runs an AI model. The chat calls only these AI projects (api/chat.ts). */
 export type Project = {
   slug: string;
   name: string;
@@ -36,6 +37,7 @@ export type Project = {
   caption?: string;
   points?: string[];
   team?: boolean;
+  ai?: boolean;
   course?: string;
   award?: string;
   stack: string[];
@@ -71,7 +73,7 @@ export const PROJECTS: Project[] = [
     img: "khabardar", featured: true,
   },
   {
-    slug: "jarvis", name: "Jarvis 2.0", kind: "Offline AI",
+    slug: "jarvis", name: "Jarvis 2.0", kind: "Offline AI", ai: true,
     sub: "Fully offline AI voice assistant with tool calling, face unlock and a Next.js HUD",
     about: "A voice assistant that runs on your own computer with no internet. It waits for a wake word, turns your speech into text, answers through a local language model, calls tools when a task needs them and speaks the reply. A Next.js HUD shows the conversation next to live system stats and the weather.",
     points: [
@@ -97,7 +99,7 @@ export const PROJECTS: Project[] = [
     img: "bodyband", featured: true,
   },
   {
-    slug: "intrux", name: "IntruX", kind: "Intrusion AI",
+    slug: "intrux", name: "IntruX", kind: "Intrusion AI", ai: true,
     sub: "AI home intrusion detection: YOLOv8 on camera feeds with an operator dashboard",
     about: "IntruX watches home camera feeds and spots people in real time with YOLOv8. Detections go to a Next.js dashboard, where an operator sees the live feeds and the alerts. The backend is FastAPI, with Supabase and Redis.",
     stack: ["Python", "YOLOv8", "FastAPI", "Next.js", "Supabase", "Redis"],
@@ -124,9 +126,9 @@ export const PROJECTS: Project[] = [
   {
     slug: "internpulse", name: "InternPulse", kind: "Intern reviews",
     sub: "Reviews of internships at NSTP companies and SEECS labs, with filters, company pages and a 3-step review form",
-    about: "Glassdoor-style reviews for internships at NSTP companies and SEECS labs at NUST. Students can browse programs, compare companies and leave a structured review that updates the scores straight away. It runs fully in the browser, on sample data saved to localStorage.",
+    about: "Glassdoor-style reviews for internships at NSTP companies and SEECS labs at NUST. Students can browse programs, compare companies and leave a structured review. The scores are calculated from the reviews, so a new one updates them straight away. It runs fully in the browser, on sample data saved to localStorage.",
     points: [
-      "Search and filter by category, stipend, location and pulse score",
+      "Search and filter by category, stipend, location and review score",
       "Analytics dashboard with a hotspot map and trend charts",
       "Company pages with culture scores, reviews and comparisons with similar companies",
       "A 3-step review form that updates the scores",

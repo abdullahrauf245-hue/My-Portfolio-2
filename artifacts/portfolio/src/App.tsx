@@ -25,7 +25,8 @@ export function useTheme() {
 }
 
 /* Every section lives on the home page now. These paths open it at that section,
-   so old links (and the old /projects, /experience... pages) still land in the right place. */
+   so old links (and the old /projects, /experience... pages) still land in the right place.
+   A new path here or in MOVED must also go in vercel.json, or it answers 404. */
 const SECTIONS: Record<string, string> = {
   "/projects": "projects",
   "/experience": "experience",
@@ -70,12 +71,12 @@ function Router() {
 
 function App() {
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
+    try {
       const saved = localStorage.getItem("theme");
       if (saved === "light" || saved === "dark") {
         return saved;
       }
-    }
+    } catch { /* storage is blocked */ }
     return "dark";
   });
 
@@ -88,7 +89,7 @@ function App() {
       root.classList.add("light");
       root.classList.remove("dark");
     }
-    localStorage.setItem("theme", theme);
+    try { localStorage.setItem("theme", theme); } catch { /* storage is blocked */ }
   }, [theme]);
 
   const toggleTheme = () => {

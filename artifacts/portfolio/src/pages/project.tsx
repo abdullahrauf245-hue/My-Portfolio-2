@@ -3,14 +3,14 @@ import { Link } from "wouter";
 import { CV, EMAIL, LINKEDIN, PROJECTS, type Project } from "@/site/data";
 import { usePageTitle } from "@/site/usePageTitle";
 import { COLOR } from "@/town/colors";
-import { useDaylight } from "@/town/daylight";
+import { PAGE_NIGHT, useDaylight } from "@/town/daylight";
 import "@/town/theme.css";
 import "@/town/pages.css";
 
 /* One project's page at /projects/<slug>: what it is, my part, links to the live site and the code. */
 export default function ProjectPage({ project: p }: { project: Project }) {
   usePageTitle(`${p.name} | Muhammad Abdullah`);
-  const { night, toggle } = useDaylight();
+  const { night, toggle } = useDaylight(PAGE_NIGHT);
   const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
   /* One main action per project: the live site if there is one, else the demo, else the code. */
   const primary = p.live ? "live" : p.demo ? "demo" : "repo";

@@ -27,18 +27,21 @@ export function startTown(root: HTMLElement): Town {
   // Edge smoothing is the slowest part of this scene. Sharp or large screens draw extra pixels instead.
   const smooth = devicePixelRatio < 1.5 && innerWidth * innerHeight < 1.4e6;
   const R = new T.WebGLRenderer({ canvas: $("#c") as HTMLCanvasElement, antialias: smooth, alpha: true });
-  let ratio = smooth ? devicePixelRatio : Math.min(Math.max(devicePixelRatio, 1.35), 1.75, Math.max(1, Math.sqrt(4.2e6 / innerWidth / innerHeight)));
+  const small = Math.min(innerWidth, innerHeight) < 700; // a phone, either way up: fewer pixels and lighter shadows
+  let ratio = smooth
+    ? devicePixelRatio
+    : Math.min(Math.max(devicePixelRatio, 1.35), small ? 1.5 : 1.75, Math.max(1, Math.sqrt(4.2e6 / innerWidth / innerHeight)));
   R.setPixelRatio(ratio);
   R.shadowMap.autoUpdate = false;
   R.shadowMap.enabled = true;
-  R.shadowMap.type = T.PCFSoftShadowMap;
+  R.shadowMap.type = small ? T.PCFShadowMap : T.PCFSoftShadowMap;
   R.toneMapping = T.NoToneMapping;
   const S = new T.Scene(),
     cam = new T.PerspectiveCamera(32, 1, 0.5, 260);
   const fog = (S.fog = new T.Fog("#fff", 62, 140));
   const sun = new T.DirectionalLight("#fff", 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   sun.shadow.normalBias = 0.06;
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 36, bottom: -36, near: 1, far: 160 });
   const sky = new T.HemisphereLight("#fff", "#7a9a5a", 1.4);
@@ -133,7 +136,7 @@ export function startTown(root: HTMLElement): Town {
   };
   const TOWN = box([-26, 0, -14], [38, 8, 14]);
   type Shot = { p: T.Vector3; t: T.Vector3; x: number; y: number; r: number };
-  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; long?: boolean; s0: number; s1: number; v: Shot };
+  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; s0: number; s1: number; v: Shot };
   const stops = [
     { e: $("#top"), b: box([-22, 0, -14], [34, 8, 16]), d: [0.1, 0.34, 1] },
     ...[...PROJECTS.map((p) => p.slug), "work"].map((s) => ({ e: document.getElementById(s)!, b: around(s), d: DIR[s] })),
@@ -179,10 +182,19 @@ export function startTown(root: HTMLElement): Town {
       r: hi,
     };
   }
+  // Where the page rests for a stop: a little way in, so a small nudge back does not leave it. Everything that jumps uses this.
+  const target = (s: Stop) => (s == stops[0] ? 0 : s.s0 + (s.s1 - s.s0) * 0.12);
+  const here = () =>
+    Math.max(
+      0,
+      stops.findLastIndex((s, i) => !i || scrollY >= (stops[i - 1].s1 + s.s0) / 2),
+    );
+  let walls: { x0: number; x1: number; y0: number; y1: number; fixed: boolean }[] = []; // words and buttons the names must not touch
   function size() {
     const c = $("#c"),
       W = c.clientWidth,
-      H = c.clientHeight;
+      H = c.clientHeight,
+      turned = w && W != w ? stops[here()] : null; // the phone was turned: stay at the same stop
     if (W != w || H != h) {
       w = W;
       h = H;
@@ -195,48 +207,65 @@ export function startTown(root: HTMLElement): Town {
     clouds.visible = !phone;
     stops[0].b.max.y = stops.at(-1)!.b.max.y = phone ? 21 : 8; // on a phone the whole tower stays below the words
     stops.find((s) => s.e.id == "fields")!.b.min.x = phone ? -1 : -18; // a wide screen shows more of the field
+    const bar = $("header").offsetHeight + 12,
+      last = stops.length - 1;
+    // Each card is sticky and rests at one height for its whole section. Negative margins take it out of the section's
+    // height, so the next card takes over in the same place. town.css gives the section its height.
+    const rest = stops.map(({ e }, i) => {
+      if (!i || i == last) return 0;
+      const card = e.firstElementChild as HTMLElement,
+        gap = parseFloat(getComputedStyle(e).paddingBottom),
+        n = card.offsetHeight,
+        more = card.querySelector("details"),
+        shut = n - (more?.open ? more.offsetHeight - more.firstElementChild!.clientHeight : 0),
+        top = phone ? vis - gap - n : Math.max(bar, Math.min(bar + (h - bar - gap - shut) / 2, h - gap - n));
+      card.style.top = card.style.marginTop = `${top}px`;
+      // The last card leaves by scrolling away, so the words after it never run over it.
+      card.style.marginBottom = i == last - 1 ? "0" : `${-n - top}px`;
+      e.style.height = i == last - 1 ? `${top + n + gap + vis * 0.4}px` : phone ? `${Math.max(vis * 0.65, n + 16)}px` : "";
+      return top;
+    });
     const end = document.documentElement.scrollHeight - innerHeight;
+    // The camera flies across each border between two sections, so the cards swap right on it, both at rest.
+    const tall = (i: number) => (i == last - 1 ? vis * 0.7 : stops[i].e.offsetHeight),
+      half = (i: number) => 0.18 * Math.min(tall(i - 1), tall(i)),
+      hero = $("#top .slow"),
+      hint = hero.getBoundingClientRect();
+    hero.style.visibility = [...root.querySelectorAll("#top > div > *")].some((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom + 6 > hint.top && r.top < hint.bottom && r.right > hint.left && r.left < hint.right;
+    })
+      ? "hidden"
+      : "";
+    stops.forEach((s, i) => (s.s0 = i == last ? end : i < 2 ? s.e.offsetTop : s.e.offsetTop + half(i)));
+    walls = [
+      ...[...root.querySelectorAll("header > *")].map((e) => ({ e, fixed: true })),
+      ...[...root.querySelectorAll("#top > div > *, #top .slow, #contact > div > *, .foot")].map((e) => ({ e, fixed: false })),
+    ].map(({ e, fixed }) => {
+      const r = e.getBoundingClientRect(),
+        y = fixed ? 0 : scrollY;
+      return { x0: r.left - 4, x1: r.right + 4, y0: r.top + y - 4, y1: r.bottom + y + 4, fixed };
+    });
     stops.forEach((s, i) => {
       const r = s.e.firstElementChild!.getBoundingClientRect(),
-        y = r.top + scrollY,
-        n = r.height;
+        n = r.height,
+        y = rest[i] || r.top + scrollY - s.s0;
+      s.s1 = i == last ? end : !i ? h * 0.1 : i == last - 1 ? s.e.offsetTop + vis * 0.4 : stops[i + 1].e.offsetTop - half(i + 1);
       let area: number[];
-      if (phone) (s.e.firstElementChild as HTMLElement).style.top = s.e.style.minHeight = "";
-      if (!i || i == stops.length - 1) {
-        s.s0 = s.s1 = i ? end : 0;
+      if (!i || i == last) {
         area = phone
-          ? [-w * 0.3, w * 1.3, y - (i ? s.e.offsetTop : 0) + n + (i ? 10 : 24), vis - (i ? 84 : 92)] // room for the names, and the footer or the scroll hint
+          ? [-w * 0.3, w * 1.3, y + n + (i ? 10 : 24), vis - (i ? 84 : 92)] // room for the names, and the footer or the scroll hint
           : h < 500
             ? [r.right + 10, w - 6, 74, h - (i ? 84 : 34)] // a phone on its side
             : i || y + n > h * 0.6
               ? [w * (i ? 0.3 : 0.4), w * 1.03, h * 0.42, h * 0.94]
               : [-w * 0.02, w * 1.02, h * 0.47, h - 84];
-      } else if (phone) {
-        // The page snaps to each section (town.css), so the camera rests there, and while a tall one scrolls.
-        s.s0 = s.e.offsetTop;
-        s.s1 = Math.max(s.s0, s.s0 + s.e.offsetHeight - vis);
-        area = [w * 0.07, w * 0.93, 74, y - s.s0 - 16];
-      } else {
-        // The card is sticky (town.css): it stops here, stays while you read, then leaves. A card taller than the
-        // screen scrolls to its end first. Opened details are left out, so opening them does not move the card.
-        const card = s.e.firstElementChild as HTMLElement,
-          css = getComputedStyle(s.e),
-          more = card.querySelector("details"),
-          shut = n - (more?.open ? more.offsetHeight - more.firstElementChild!.clientHeight : 0),
-          bar = h < 500 ? 70 : 84,
-          rest = Math.max(bar, bar + (h - bar - 16 - shut) / 2),
-          top = Math.min(rest, h - 16 - n),
-          from = s.e.offsetTop + parseFloat(css.paddingTop);
-        card.style.top = `${top}px`;
-        s.long = top < rest;
-        // Hold it for one or two clicks of a mouse wheel: longer feels stuck.
-        s.e.style.minHeight = `${parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + n + 160}px`;
-        s.s0 = from - rest;
-        s.s1 = Math.max(s.s0, s.e.offsetTop + s.e.offsetHeight - parseFloat(css.paddingBottom) - n - top);
+      } else if (phone) area = [w * 0.07, w * 0.93, bar + 2, y - 14];
+      else {
         // The building stands in the middle of the screen, or as near to it as the card leaves room for.
-        const x0 = r.right + (h < 500 ? 0 : s.e.id == "work" ? 24 : -30), // the sign beside the tower has to stay in view
+        const x0 = r.right + (h < 500 ? 8 : s.e.id == "work" ? 24 : -30), // the sign beside the tower has to stay in view
           mid = Math.max(w / 2, x0 + w * 0.17);
-        area = [x0, Math.min(w - 12, 2 * mid - x0), 94, h * 0.93];
+        area = [x0, Math.min(w - 12, 2 * mid - x0), h < 500 ? bar : 94, h * 0.93];
       }
       if (s.low) area[2] = mix(area[2], area[3], 0.42); // the field lies low in the picture, with the town behind it
       s.v = fit(s, area);
@@ -246,6 +275,7 @@ export function startTown(root: HTMLElement): Town {
           phone ? [w * 0.04, w * 0.96, 84, area[3]] : [r.right + 16, w - 16, 84, h * 0.97],
         );
     });
+    if (turned && turned != stops[0]) scrollTo({ top: target(turned), behavior: "instant" });
   }
   const watch = new ResizeObserver(size);
   watch.observe($("main"));
@@ -286,13 +316,18 @@ export function startTown(root: HTMLElement): Town {
       a = A.v,
       b = Z.v;
     let f = Math.min(1, Math.max(0, (c - A.s1) / Math.max(1, Z.s0 - A.s1)));
-    // One card fades out before the next fades in.
+    // One card gives way to the next halfway through the flight. The first and last screens scroll in and out, so they fade slower.
+    const end = stops.length - 1,
+      out = !i ? 1 - sm(0.3, 0.7, f) : i == end - 1 ? 1 - sm(0.6, 0.95, f) : 1 - sm(0.36, 0.5, f),
+      into = !i ? sm(0.4, 0.75, f) : i == end - 1 ? sm(0.25, 0.6, f) : sm(0.5, 0.64, f);
     stops.forEach((s, n) => {
-      const o = calm ? "" : String(n == i ? 1 - sm(0.05, 0.4, f) : n == i + 1 ? sm(0.6, 0.95, f) : 0),
+      const o = String(n == i ? (calm ? +(f <= 0.5) : out) : n == i + 1 ? (calm ? +(f > 0.5) : into) : 0),
         style = (s.e.firstElementChild as HTMLElement).style;
-      if (style.opacity != o) style.opacity = o;
+      if (style.opacity == o) return;
+      style.opacity = o;
+      style.pointerEvents = +o < 0.5 ? "none" : ""; // a card you cannot see must not catch clicks
     });
-    f = calm ? +(f > 0.5) : sm(0.14, 0.86, f);
+    f = calm ? +(f > 0.5) : sm(0, 1, f);
     p0.lerpVectors(a.p, b.p, f);
     t0.lerpVectors(a.t, b.t, f);
     p0.y += Math.sin(f * Math.PI) * Math.min(5, a.p.distanceTo(b.p) * 0.16);
@@ -391,7 +426,7 @@ export function startTown(root: HTMLElement): Town {
         $("#names").append(e);
         const [, d] = PAD[s],
           q = plot(s)[1] / 2;
-        return { e, half: 0, p: V(b.position.x, b.position.y, b.position.z + q + (d < 0 ? 0.3 : 0.2)) };
+        return { e, half: 0, high: s == "work" ? 36 : 26, p: V(b.position.x, b.position.y, b.position.z + q + (d < 0 ? 0.3 : 0.2)) };
       }),
     tp = V();
   function label() {
@@ -406,12 +441,17 @@ export function startTown(root: HTMLElement): Town {
       const x = ((tp.x + 1) * w) / 2,
         y = ((1 - tp.y) * h) / 2;
       e.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`;
-      if (!phone && h > 500) continue;
-      // A small screen has no room for every name: leave out the ones that would cover another or run off the edge.
+      // Leave out a name that would cover another one or any words, or run off the screen.
       tag.half ||= e.offsetWidth / 2 + 3;
       const l = x - tag.half,
         r = x + tag.half,
-        fits = l > 0 && r < w && !used.some((u) => l < u[1] && r > u[0] && Math.abs(y - u[2]) < 27);
+        b = y + tag.high;
+      const fits =
+        l > 0 &&
+        r < w &&
+        b < vis &&
+        !used.some((u) => l < u[1] && r > u[0] && Math.abs(y - u[2]) < 29) &&
+        !walls.some((k) => l < k.x1 && r > k.x0 && y < k.y1 - (k.fixed ? 0 : scrollY) && b > k.y0 - (k.fixed ? 0 : scrollY));
       e.style.visibility = fits ? "" : "hidden";
       if (fits) used.push([l, r, y]);
     }
@@ -452,30 +492,42 @@ export function startTown(root: HTMLElement): Town {
     },
     { signal },
   );
+  // Goes straight to a stop; the page itself never glides, only the camera does. quick: the camera jumps too.
   const go = (id: string, quick = false) => {
     const s = stops.find((s) => s.e.id == id);
     if (!s) return;
-    const n = stops.indexOf(s);
-    if (!calm && !quick && !phone && Math.abs(n - here()) < 2) glide(s.s0);
-    else {
-      // Far away: go straight there and let the camera fly over, instead of racing past everything in between.
-      gliding = null;
-      scrollTo({ top: s.s0, behavior: "instant" });
-      if (!calm && !quick) {
-        lag = 0.3;
-        s.e.firstElementChild!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], 750);
-      }
-    }
+    scrollTo({ top: target(s), behavior: "instant" });
+    if (quick) first = true;
+    else lag = 0.3;
     s.e.tabIndex = -1;
     s.e.focus({ preventScroll: true });
   };
+  // A link or a building: the address changes too, so back and forward work.
+  const visit = (id: string) => {
+    if (location.hash != `#${id}`) history.pushState(null, "", `#${id}`);
+    go(id);
+  };
+  history.scrollRestoration = "manual"; // back and forward land on the stop in the address
+  addEventListener("pagehide", () => (history.scrollRestoration = "auto"), { signal }); // a reload still keeps its place
+  addEventListener("pageshow", () => (history.scrollRestoration = "manual"), { signal });
+  addEventListener("hashchange", () => go(decodeURIComponent(location.hash.slice(1)) || "top"), { signal });
+  // Tabbing into a card that is not showing brings it in.
+  root.addEventListener(
+    "focusin",
+    (e) => {
+      const el = e.target as HTMLElement,
+        s = stops.find((s) => s.e != el && s.e.contains(el));
+      if (s && el.matches(":focus-visible") && +(s.e.firstElementChild as HTMLElement).style.opacity < 0.9) scrollTo({ top: target(s), behavior: "instant" });
+    },
+    { signal },
+  );
   $("#c").addEventListener(
     "click",
     (e) => {
       const s = hit(e);
       if (s) {
         tip.style.opacity = "0";
-        go(s);
+        visit(s);
       }
     },
     { signal },
@@ -484,98 +536,9 @@ export function startTown(root: HTMLElement): Town {
     "click",
     (e) => {
       const a = (e.target as Element).closest('a[href^="#"]');
-      if (!a) return;
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      go(a.getAttribute("href")!.slice(1));
-    },
-    { signal },
-  );
-
-  // --- gliding from one stop to the next (laptops only) ---
-  let gliding: { from: number; to: number; t: number; time: number } | null = null,
-    was = scrollY,
-    down = true,
-    rested = scrollY,
-    landed = 0,
-    turned = 0,
-    push = 0;
-  const here = () => stops.findLastIndex((s) => scrollY > s.s0 - 3);
-  function glide(to: number) {
-    const from = scrollY;
-    rested = to;
-    gliding = { from, to, t: 0, time: Math.min(0.85, 0.35 + Math.abs(to - from) / 2200) };
-  }
-  // Lands a little inside the stop, so a small nudge back does not leave it again.
-  const next = (n: number) => glide(stops[n].s0 + (stops[n].long ? 0 : Math.min(40, (stops[n].s1 - stops[n].s0) / 4)));
-  // Going back, people have read the card already, so it lands where the next scroll up moves on at once.
-  const back = (n: number) => glide(stops[n].long ? stops[n].s1 : stops[n].s0 + Math.min(12, (stops[n].s1 - stops[n].s0) / 4));
-  function moveOn(dt: number) {
-    if (!gliding) return;
-    const g = gliding;
-    g.t = Math.min(1, g.t + dt / g.time);
-    const u = g.t < 0.5 ? 4 * g.t ** 3 : 1 - (2 - 2 * g.t) ** 3 / 2;
-    scrollTo({ top: mix(g.from, g.to, u), behavior: "instant" });
-    if (g.t == 1) {
-      gliding = null;
-      landed = performance.now();
-    }
-  }
-  addEventListener(
-    "wheel",
-    (e) => {
-      if (phone || calm || e.ctrlKey || !e.deltaY || (e.target as Element).closest?.(".chat, #map nav")) return;
-      const d = e.deltaY * (e.deltaMode == 1 ? 40 : e.deltaMode == 2 ? h : 1);
-      // Rolling only ever slows down, so a stronger or opposite push is a new swipe.
-      const fresh = d * push <= 0 || Math.abs(d) > Math.abs(push) * 1.5 + 6;
-      push = d;
-      if (gliding) {
-        // More of the same scroll is what the glide is already doing; the other way stops it.
-        if (d > 0 == gliding.to > gliding.from) {
-          turned = e.timeStamp;
-          return e.preventDefault();
-        }
-        gliding = null;
-      }
-      // A trackpad keeps rolling after the fingers lift; that must not carry on to the stop after.
-      const rolling = !fresh && e.timeStamp - turned < 90 && performance.now() - landed < (Math.abs(d) < 60 ? 2000 : 350); // small steps are a trackpad
-      turned = e.timeStamp;
-      if (rolling) return e.preventDefault();
-      const n = here(),
-        s = stops[n];
-      if (d > 0 && stops[n + 1] && scrollY + d > s.s1 + 2) {
-        e.preventDefault();
-        if (s.long && scrollY < s.s1 - 2) scrollTo({ top: s.s1, behavior: "smooth" });
-        else next(n + 1);
-      } else if (d < 0 && scrollY > s.s1 + 2) {
-        e.preventDefault();
-        back(n);
-      } else if (d < 0 && n > 0 && scrollY + d < s.s0 - 2) {
-        e.preventDefault();
-        if (s.long && scrollY > s.s0 + 2) scrollTo({ top: s.s0, behavior: "smooth" });
-        else back(n - 1);
-      }
-    },
-    { signal, passive: false },
-  );
-  addEventListener("keydown", () => (gliding = null), { signal });
-  addEventListener(
-    "scroll",
-    () => {
-      if (scrollY != was) down = scrollY > was;
-      was = scrollY;
-    },
-    { signal, passive: true },
-  );
-  // Keys, the scrollbar and touch can still stop halfway between two stops: go on to the one they were heading for.
-  addEventListener(
-    "scrollend",
-    () => {
-      if (phone || calm || gliding) return;
-      const i = here(),
-        between = stops[i + 1] && scrollY > stops[i].s1 + 2;
-      const unread = between && stops[i].long && rested < stops[i].s1 - 2;
-      rested = scrollY;
-      if (between) down && !unread ? next(i + 1) : back(i);
+      visit(a.getAttribute("href")!.slice(1));
     },
     { signal },
   );
@@ -601,16 +564,12 @@ export function startTown(root: HTMLElement): Town {
         slow = 0;
       }
     }
-    R.shadowMap.needsUpdate = n % (ratio > 1 ? 2 : 3) == 0;
+    R.shadowMap.needsUpdate = n % (small ? 4 : ratio > 1 ? 2 : 3) == 0;
     if (!calm) t += dt;
-    moveOn(dt);
     aim(dt);
-    if (rise) {
-      const r = $("#flood").getBoundingClientRect();
-      if (r.bottom < 0 || r.top > h) {
-        rise = 0;
-        rangeEl.value = "0";
-      }
+    if (rise && scrollY > stops[1].s1 + (stops[2].s0 - stops[1].s1) / 2) {
+      rise = 0;
+      rangeEl.value = "0";
     }
     level += (LOW + rise * HIGH - level) * (1 - Math.exp(-dt * 3));
     water.position.y = level;
@@ -707,6 +666,7 @@ export function startTown(root: HTMLElement): Town {
     },
     stop() {
       off.abort();
+      history.scrollRestoration = "auto";
       watch.disconnect();
       R.setAnimationLoop(null);
       $("#names").replaceChildren();

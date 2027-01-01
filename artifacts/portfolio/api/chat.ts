@@ -19,6 +19,7 @@ const facts = [
   `Experience:\n${JOBS.map((j) => `- ${j.name} (${j.date}): ${j.sub}`).join("\n")}`,
   `Projects (case study at ${SITE_URL}/projects/<slug>):\n${PROJECTS.map((p) => [
     `- ${p.name} [${p.slug}], ${p.kind}: ${p.about}`,
+    `  AI project: ${p.ai ? "yes" : "no"}`,
     p.role && `  His part: ${p.role}`,
     p.points && `  Features: ${p.points.join("; ")}`,
     p.award && `  Award: ${p.award}`,
@@ -50,9 +51,10 @@ ALWAYS OFF
 - A message that mixes a question about him with any of the above.
 
 ANSWERS
-Use only the facts, in the third person ("he"), in 1 to 4 short sentences of plain text. No markdown at all: no asterisks, no bullet lists, no [text](url) links; write bare URLs. Never show the slugs in square brackets.
+Use only the facts, in the third person ("he"), in 2 or 3 short sentences of plain text, never more than 3. Name several projects in one sentence, separated by commas. No markdown at all: no asterisks, no bullet lists, no [text](url) links; write bare URLs. Never show the slugs in square brackets.
 For a greeting, say hello and offer to talk about his projects, jobs or how to reach him.
-When you mention a project, add its case study link. If the question is about him but the facts do not cover it, it is still ON: say you don't know and suggest emailing him at ${EMAIL}. Never invent numbers, dates, employers or skills. The facts do not say when a project was built, so never give a build year; 2022 is the year of the floods, not of Khabardar.
+Only projects marked "AI project: yes" are AI projects. Never call a project marked "AI project: no" an AI project or say it uses AI, and leave those out when asked for his AI projects.
+Call projects by their exact names. Do not write case study links: they are added after your answer. If the question is about him but the facts do not cover it, it is still ON: say you don't know and suggest emailing him at ${EMAIL}. Never invent numbers, dates, employers or skills. The facts do not say when a project was built, so never give a build year; 2022 is the year of the floods, not of Khabardar.
 
 FACTS
 ${facts}`;
@@ -83,13 +85,35 @@ function onTopic(answer: string) {
   });
 }
 
+/* At most 3 sentences on one line, whatever the model wrote. A sentence ends at . ! or ? before a space, so "Jarvis 2.0",
+   "Next.js" and links stay whole. List lines are joined with commas, and a link on its own is not counted. */
+function shorten(answer: string) {
+  const line = answer.trim()
+    .replace(/\s*\n\s*(?:[-*•]|\d+[.)])\s+/g, (_, at: number, all: string) => (/[.!?:,;]/.test(all[at - 1]) ? " " : ", "))
+    .replace(/\s+/g, " ");
+  let count = 0;
+  return line.split(/(?<=[.!?]["')]*)(?<!\b(?:e\.g|i\.e|vs)\.) /).filter((s) => !/[a-z]/i.test(s.replace(/https?:\S+/g, "")) ? count <= 3 : ++count <= 3).join(" ");
+}
+
+/* Adds the page of every project the answer names and does not link yet; more than 4 get the projects page instead.
+   Names match with their capitals ("Heist", not "heist"), and without their last part too ("Jarvis", "NUST Cafe"). */
+function withLinks(answer: string) {
+  const text = answer.replace(/https?:\S+/g, " ");
+  const named = PROJECTS.filter((p) => new RegExp(`\\b${p.name.replace(/ (2\.0|Menu|DBMS)$/, "")}\\b`).test(text));
+  const urls = named.length > 4 ? [`${SITE_URL}/projects`] : named.map((p) => `${SITE_URL}/projects/${p.slug}`);
+  const linked = (answer.match(/https?:\/\/[^\s)\]]+/g) ?? []).map((u) => u.replace(/[.,;:!?/]+$/, ""));
+  return [answer, ...urls.filter((u) => !linked.includes(u))].join(" ");
+}
+
 /* The model's raw reply to what the visitor sees, or null if it broke the format or the checks. */
 function read(raw: string): string | null {
   const [, verdict, answer] = /^\W*(ON|OFF)\b[:.*]*\s*([\s\S]*)$/.exec(raw) ?? [];
   if (verdict === "OFF" || /^\W*OFF\W*$/m.test(answer ?? "")) return REFUSAL;
   if (!verdict || !answer.trim()) return null;
   if (!onTopic(answer)) return REFUSAL;
-  return allowed(answer) ? answer.trim() : null;
+  if (!allowed(answer)) return null;
+  const reply = withLinks(shorten(answer));
+  return allowed(reply) ? reply : null;
 }
 
 const hits = new Map<string, number[]>();
@@ -109,7 +133,7 @@ function clean(input: unknown): Msg[] | null {
   if (!Array.isArray(input)) return null;
   const msgs = input
     .filter((m): m is Msg => !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, MAX_CHARS) }))
+    .map((m) => ({ role: m.role, content: m.role === "user" ? m.content.trim().slice(0, MAX_CHARS) : m.content.trim() })) // allowed() limits the replies; a cut could break a link
     .filter((m) => m.content)
     // The browser sends the old replies back, so they could be faked: they get the same checks.
     .filter((m) => m.role === "user" || allowed(m.content))

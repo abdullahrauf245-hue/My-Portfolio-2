@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Muhammad Abdullah | AI and web developer, product intern at ImagineArt</title>
   <meta name="description" content="Muhammad Abdullah, product intern at ImagineArt and Data Science student at NUST Islamabad. AI and web projects, including Khabardar, 1st of 101 teams." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -36,7 +36,9 @@
        (.prerender, see vite.config.ts). Visitors shouldn't see it unstyled while the app loads, so it is
        hidden on screen and the page starts as plain sky; React then replaces it. Without JavaScript it shows. -->
   <style>
-    html, body { margin: 0; background: #7fb2d9; }
+    /* At night a small script sets the html background (SKY_SCRIPT in src/town/daylight.ts). */
+    html { background: #7fb2d9; }
+    body { margin: 0; background: inherit; }
     #root > .prerender { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   </style>
   <noscript><style>

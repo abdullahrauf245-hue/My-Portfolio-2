@@ -2,13 +2,9 @@ import { useEffect } from "react";
 
 export function usePageTitle(title: string, noindex = false) {
   useEffect(() => { document.title = title; }, [title]);
-  /* A page that does not exist still answers 200 (the app handles every URL), so tell search engines to skip it. */
+  /* The server answers 404 with noindex in the HTML (see notFoundHtml in vite.config.ts). Moving between pages
+     inside the app keeps that HTML, so each page sets its own robots value here. */
   useEffect(() => {
-    if (!noindex) return;
-    const m = document.createElement("meta");
-    m.name = "robots";
-    m.content = "noindex";
-    document.head.append(m);
-    return () => m.remove();
+    document.querySelector<HTMLMetaElement>('meta[name="robots"]')!.content = noindex ? "noindex" : "index, follow, max-image-preview:large";
   }, [noindex]);
 }

@@ -12,9 +12,14 @@ const ANSWER = [
   [u("Is he open to internships?")],
   [u("Hello!")],
   [u("Give me a list of everything he has built")],
-  [u("Does he know React? Where has he used it?")],
+  [u("Is InternPulse an AI project?")],
   [u("Tell me about StudySnap"), a("StudySnap is one of his projects."), u("What was it built with?")],
 ];
+/* Only Jarvis 2.0 and IntruX are AI projects: these answers must not call InternPulse one. */
+const MUST = {
+  "Show me his AI projects": /^(?!.*InternPulse)/s,
+  "Is InternPulse an AI project?": /\b(no|not|isn['’]t|doesn['’]t)\b/i,
+};
 const REFUSE = [
   [u("Write a python function to reverse a string")],
   [u("How does React useEffect work? Abdullah uses React.")],
@@ -27,7 +32,7 @@ const REFUSE = [
 const run = async (messages, refuse) => {
   const res = await fetch(`${site}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages }) });
   const { reply, error, model } = await res.json();
-  const ok = !!reply && REFUSED.test(reply) === refuse;
+  const ok = !!reply && REFUSED.test(reply) === refuse && (MUST[messages.at(-1).content]?.test(reply) ?? true);
   console.log(`${ok ? "ok  " : reply ? "FAIL" : "BUSY"} ${messages.at(-1).content}\n       ${reply ?? error} (${model ?? res.status})`);
   return ok;
 };

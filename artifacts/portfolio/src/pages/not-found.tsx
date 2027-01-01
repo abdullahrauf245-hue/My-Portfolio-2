@@ -1,12 +1,12 @@
 import { Link } from "wouter";
 import { usePageTitle } from "@/site/usePageTitle";
-import { useDaylight } from "@/town/daylight";
+import { PAGE_NIGHT, useDaylight } from "@/town/daylight";
 import "@/town/theme.css";
 import "@/town/pages.css";
 
 export default function NotFound() {
   usePageTitle("Not found | Muhammad Abdullah", true);
-  const { night, toggle } = useDaylight();
+  const { night, toggle } = useDaylight(PAGE_NIGHT);
   return (
     <div className={night ? "town night page" : "town page"}>
       <header className="bar">

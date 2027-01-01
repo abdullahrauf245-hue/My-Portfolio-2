@@ -35,6 +35,7 @@ export function Chat({ msgs, setMsgs, close }: { msgs: ChatMsg[]; setMsgs: Dispa
   const [err, setErr] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -42,6 +43,23 @@ export function Chat({ msgs, setMsgs, close }: { msgs: ChatMsg[]; setMsgs: Dispa
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     addEventListener("keydown", key);
     return () => { removeEventListener("keydown", key); opener?.focus({ preventScroll: true }); };
+  }, []);
+
+  // A phone keyboard covers the page or shrinks it, so the panel moves into the part that is left.
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    const fit = () => {
+      const el = panel.current!;
+      const up = v.scale < 1.05 && (v.height < 460 || v.height < document.documentElement.clientHeight - 120);
+      el.classList.toggle("tight", up);
+      Object.assign(el.style, up ? { top: `${v.offsetTop + 8}px`, bottom: "auto", height: `${Math.min(600, v.height - 16)}px` } : { top: "", bottom: "", height: "" });
+      if (list.current) list.current.scrollTop = list.current.scrollHeight;
+    };
+    fit();
+    v.addEventListener("resize", fit);
+    v.addEventListener("scroll", fit);
+    return () => { v.removeEventListener("resize", fit); v.removeEventListener("scroll", fit); };
   }, []);
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy, err]);
@@ -69,7 +87,7 @@ export function Chat({ msgs, setMsgs, close }: { msgs: ChatMsg[]; setMsgs: Dispa
   function submit(e: FormEvent) { e.preventDefault(); ask(text); }
 
   return (
-    <div className="chat" role="dialog" aria-label="Ask about Abdullah">
+    <div className="chat" ref={panel} role="dialog" aria-label="Ask about Abdullah">
       <div className="chat-top">
         <b>Ask about me</b>
         <button type="button" className="btn" onClick={close}>Close</button>

@@ -12,8 +12,8 @@ My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, an
 
 ## What's on it
 
-- **Projects**: 12 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card. Each project also has its own page at `/projects/<slug>`.
-- **Day and night**: the sky follows the visitor's clock, with a sunset in between. A button switches it.
+- **Projects**: 12 projects, each with a building and a card. On a laptop the building stands in the middle and the card stays still on the left while you read. On a phone the building is above the card, and on a phone held sideways it is next to it. A card that is too tall for the screen scrolls inside. Each project also has its own page at `/projects/<slug>`.
+- **Day and night**: the sky follows the visitor's clock, with a sunset in between. A button switches it, and the browser remembers the choice on every page.
 - **Experience, awards and tools**: more stops on the same walk. `/projects`, `/experience`, `/tools` and `/awards` open the home page at that part.
 - **GitHub contributions**: the last year, planted as a field. Each plant is one day, and taller plants mean more contributions. A sign in the field shows my best streak, worked out from the same data.
 - **Flood slider**: on the Khabardar card. It raises the river and shows which buildings are in danger. It is a toy, not a forecast.
@@ -22,6 +22,8 @@ My portfolio is a small 3D town. The glass tower is ImagineArt, where I work, an
 - **Link previews**: sharing the site or any project shows a picture card with the right title.
 
 Browsers that can't show 3D get a plain page with the same words. If a visitor has asked their device for less motion, the camera jumps between stops instead of flying.
+
+Scrolling is the browser's own. Only the camera is smoothed, never the page. Links, the menu and taps on buildings jump to a stop and change the address, so back and forward work.
 
 ## Projects
 
@@ -73,7 +75,7 @@ artifacts/portfolio/
 │   └── town/
 │       ├── Town.tsx        the home page
 │       ├── Chat.tsx        the "Ask me" window
-│       ├── daylight.ts     day, sunset or night, from the visitor's clock
+│       ├── daylight.ts     day, sunset or night, from the clock or the saved choice
 │       ├── colors.ts       one colour per project
 │       ├── theme.css       colours and shared parts
 │       ├── town.css        home page styles, including phones
@@ -84,8 +86,8 @@ artifacts/portfolio/
 │           ├── scenery.ts    ground, sky, trees and the field
 │           ├── land.ts       shape of the ground and where buildings stand
 │           └── kit.ts        shared parts for the models
-├── vite.config.ts          build, including the per-project pages
-└── vercel.json             clean URLs and the fallback to the app
+├── vite.config.ts          build, including the per-project pages and 404.html
+└── vercel.json             clean URLs and the old section links
 docs/readme/                pictures in this README
 ```
 
@@ -108,7 +110,8 @@ The chat needs an OpenRouter key. Put `OPENROUTER_API_KEY=...` in `artifacts/por
 
 1. The model first has to sort each message as on or off topic. Off topic gets a fixed "I only answer questions about Abdullah" reply.
 2. The server then checks the answer itself. Every sentence has to be made mostly of words from `data.ts`, with no code and no links that are not on the site.
-3. Each visitor gets about 15 questions every 10 minutes.
+3. It keeps answers to 3 sentences and adds links to the pages of the projects they name. Only projects with `ai: true` in `data.ts` count as AI projects.
+4. Each visitor gets about 15 questions every 10 minutes.
 
 After changing the rules, test them against a running site:
 
@@ -141,6 +144,6 @@ LinkedIn, WhatsApp and X read a page's HTML without running its JavaScript, so a
 
 - `index.html` has the site's preview tags (title, description and `og/site.jpg`).
 - When the site is built, the `projectPages` step in `vite.config.ts` writes `projects/<slug>.html` for each project: a copy of `index.html` with that project's title, one-line description and `og/<slug>.jpg`.
-- `cleanUrls` in `vercel.json` serves that file at `/projects/<slug>`. Any other path falls back to the app.
+- `cleanUrls` in `vercel.json` serves that file at `/projects/<slug>`. `/projects`, `/experience` and the other section links open the home page. Every other address gets `404.html` with a real 404 status, and search engines are told to skip it. A new section link has to be added in both `src/App.tsx` and `vercel.json`.
 
 To check a preview after deploying, paste the link into [LinkedIn's Post Inspector](https://www.linkedin.com/post-inspector/). This also makes LinkedIn drop the preview it saved before.
