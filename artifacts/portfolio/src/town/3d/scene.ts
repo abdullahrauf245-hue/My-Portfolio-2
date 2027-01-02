@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Day } from "@/site/contributions";
-import { PROJECTS } from "@/site/data";
+import { GH, PROJECTS } from "@/site/data";
 import { COLOR } from "../colors";
 import { makeBuildings } from "./buildings";
 import { makeTools, rest, slowly } from "./kit";
@@ -498,6 +498,20 @@ export async function startTown(root: HTMLElement): Promise<Town> {
     tp = V();
   const board = $("#names");
   let seen = -1;
+  // The GitHub sign, and the link under it. The link in the field's card is the one for keyboards and screen readers.
+  let sign: T.Vector3[] = [];
+  const gh = document.createElement("a");
+  gh.href = GH;
+  gh.target = "_blank";
+  gh.rel = "noreferrer";
+  gh.tabIndex = -1;
+  gh.title = "See my GitHub";
+  gh.innerHTML = '<img src="/icons/github.webp" alt="">';
+  const mark = (b?: T.Box3) => {
+    if (!b || off.signal.aborted) return;
+    sign = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+    board.append(gh);
+  };
   function label() {
     const o = Math.max(far, 1 - sm(0, h * 0.22, scrollY), sm(leave, stops.at(-1)!.y, scrollY) ** 3);
     if (o != seen) {
@@ -507,25 +521,36 @@ export async function startTown(root: HTMLElement): Promise<Town> {
     }
     if (o < 0.02) return;
     const used: number[][] = [];
+    const clear = (l: number, r: number, y: number, b: number) =>
+      l > 0 &&
+      r < w &&
+      b < vis &&
+      !used.some((u) => l < u[1] && r > u[0] && Math.abs(y - u[2]) < 29) &&
+      !walls.some((k) => l < k.x1 && r > k.x0 && y < k.y1 - (k.fixed ? 0 : scrollY) && b > k.y0 - (k.fixed ? 0 : scrollY));
+    const at = sign.map((c) => (tp.copy(c).project(cam), [((tp.x + 1) * w) / 2, ((1 - tp.y) * h) / 2])),
+      xs = at.map((a) => a[0]),
+      ys = at.map((a) => a[1]),
+      [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     for (const tag of tags) {
       const { e, p } = tag;
       tp.copy(p).project(cam);
-      const x = ((tp.x + 1) * w) / 2,
-        y = ((1 - tp.y) * h) / 2;
-      e.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`;
+      const x = ((tp.x + 1) * w) / 2;
+      let y = ((1 - tp.y) * h) / 2;
       // Leave out a name that would cover another one or any words, or run off the screen.
       tag.half ||= e.offsetWidth / 2 + 3;
       const l = x - tag.half,
-        r = x + tag.half,
-        b = y + tag.high;
-      const fits =
-        l > 0 &&
-        r < w &&
-        b < vis &&
-        !used.some((u) => l < u[1] && r > u[0] && Math.abs(y - u[2]) < 29) &&
-        !walls.some((k) => l < k.x1 && r > k.x0 && y < k.y1 - (k.fixed ? 0 : scrollY) && b > k.y0 - (k.fixed ? 0 : scrollY));
+        r = x + tag.half;
+      if (l < x1 && r > x0 && y < y1 && y + tag.high > y0) y = y0 - tag.high; // sit above the GitHub sign, not on it
+      e.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`;
+      const fits = clear(l, r, y, y + tag.high);
       e.style.visibility = fits ? "" : "hidden";
       if (fits) used.push([l, r, y]);
+    }
+    if (sign.length) {
+      const x = (x0 + x1) / 2,
+        y = y1;
+      gh.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`;
+      gh.style.visibility = clear(x - 16, x + 16, y, y + 32) ? "" : "hidden";
     }
   }
 
@@ -864,10 +889,15 @@ export async function startTown(root: HTMLElement): Promise<Town> {
       if (planted || !days.length) return;
       planted = true;
       const field = makeField(tools, days);
-      if (!ready) return void S.add(field);
+      const box = field.userData.sign as T.Box3 | undefined;
+      if (!ready) {
+        mark(box);
+        return void S.add(field);
+      }
       // The days can arrive while you are already scrolling. Get the field ready out of sight, and redraw the shadows when it is quiet.
       R.compileAsync(field, cam, S).then(() => {
         S.add(field);
+        mark(box);
         stale = true;
       });
     },

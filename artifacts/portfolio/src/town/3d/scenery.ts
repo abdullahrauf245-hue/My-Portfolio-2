@@ -124,7 +124,12 @@ export function makeField({ kit, matt, board }: Tools, days: Day[]) {
       b.position.y = 1.15 + i * 1.5;
       sign.add(b);
     });
-    if (innerWidth > 700) G.add(sign);
+    if (innerWidth > 700) {
+      G.add(sign);
+      G.updateMatrixWorld();
+      // Where the boards are, without the posts: the names keep off them.
+      G.userData.sign = sign.children.slice(1).reduce((b, o) => b.expandByObject(o), new T.Box3());
+    }
     days.forEach((d, i) => {
       const w = Math.floor((i + off) / 7),
         r = (i + off) % 7,
