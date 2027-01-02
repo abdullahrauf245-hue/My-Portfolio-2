@@ -159,7 +159,7 @@ export const PROJECTS: Project[] = [
     about: "The website for Muslim Traders, my family's PTC distributorship in Chakwal. It presents the business and its reach: 375+ distributors and 400,000+ stores.",
     stack: ["React 19", "TypeScript", "Vite", "Tailwind CSS", "shadcn/ui"],
     role: "I designed and built the site for the family business, from the brand look to deployment.",
-    caption: "The home page: the business since 1988 and its reach in the PTC network.",
+    caption: "The home page: the shop front at night, with the story since 1988 below it.",
     live: "https://muslim-traders.vercel.app", repo: `${GH}/muslim-traders-2`,
     img: "muslimtraders", featured: true,
   },

@@ -2,7 +2,7 @@
    LinkedIn, WhatsApp and others show these when someone pastes a link (see og:image in index.html
    and the projectPages plugin in vite.config.ts).
 
-   Apps keep the picture they saw first. After redrawing site.jpg, raise the ?v= number in index.html, so they fetch it again.
+   Apps keep the picture they saw first. After redrawing site.jpg, raise the ?v= number in index.html (for a project's picture: in vite.config.ts), so they fetch it again.
 
    Run it again after changing a project's name, line or screenshot:
      node scripts/og-images.mjs

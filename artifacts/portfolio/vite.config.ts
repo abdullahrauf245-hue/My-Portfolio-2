@@ -49,7 +49,7 @@ function projectPages(): Plugin {
       for (const p of PROJECTS) {
         const url = `${SITE_URL}/projects/${p.slug}`;
         const title = `${p.name} | Muhammad Abdullah`;
-        const image = `${SITE_URL}/og/${p.slug}.jpg`;
+        const image = `${SITE_URL}/og/${p.slug}.jpg?v=2`;
         let html = index;
         html = set(html, /(<title>)[^<]*(<\/title>)/, title);
         html = set(html, /(<link rel="canonical" href=")[^"]*(")/, url);
@@ -106,7 +106,7 @@ function projectLd(p: Project) {
     "@graph": [
       {
         "@type": "CreativeWork", "@id": `${url}#work`, url, name: p.name, headline: p.sub, description: p.about, genre: p.kind,
-        image: `${SITE_URL}/og/${p.slug}.jpg`, keywords: p.stack.join(", "), author: { "@id": PERSON_ID, "@type": "Person", name: "Muhammad Abdullah", url: `${SITE_URL}/` },
+        image: `${SITE_URL}/og/${p.slug}.jpg?v=2`, keywords: p.stack.join(", "), author: { "@id": PERSON_ID, "@type": "Person", name: "Muhammad Abdullah", url: `${SITE_URL}/` },
         ...(p.award ? { award: p.award } : {}),
         sameAs: [p.live, p.repo].filter(Boolean),
       },
