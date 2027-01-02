@@ -778,14 +778,14 @@ export async function startTown(root: HTMLElement): Promise<Town> {
         t0 = performance.now();
       gl.flush();
       const look = () => {
-        if (gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED && performance.now() - t0 < 2000) return void setTimeout(look, 1);
+        if (gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED && performance.now() - t0 < 500) return void setTimeout(look, 1);
         gl.deleteSync(f);
         go();
       };
       look();
     });
   /* The browser finishes a shader the first time it is drawn. Doing that here, one at a time and out of sight, keeps the first scroll smooth. */
-  async function warm(top: T.Object3D) {
+  async function warm(top: T.Object3D, until: number) {
     const kinds = new Map<string, T.Object3D[]>();
     top.traverse((o) => {
       const m = (o as T.Mesh).material as T.Material | undefined;
@@ -803,12 +803,13 @@ export async function startTown(root: HTMLElement): Promise<Town> {
     };
     for (const list of kinds.values()) {
       if (off.signal.aborted) return;
+      if (performance.now() > until) break;
       for (const v of Object.values((list[0] as T.Mesh).material)) if (v instanceof T.Texture) R.initTexture(v);
       await draw([list[0]]);
     }
     // Then everything once, also what is off screen now, so nothing has to be sent to the graphics chip while you scroll.
     const all = [...kinds.values()].flat();
-    for (let i = 0; i < all.length; i += 6) await draw(all.slice(i, i + 6));
+    for (let i = 0; i < all.length && performance.now() < until; i += 6) await draw(all.slice(i, i + 6));
     top.traverse((o) => o.layers.set(0));
   }
   /* Everything slow happens here, before the town shows: shaders, pictures, shadows, and how sharp this computer can draw. */
@@ -819,8 +820,10 @@ export async function startTown(root: HTMLElement): Promise<Town> {
     aim(0);
     S.updateMatrixWorld();
     R.shadowMap.needsUpdate = false;
-    await R.compileAsync(S, cam);
-    await warm(S);
+    // A busy computer may stall here. The town shows after a few seconds anyway, only less smoothly at first.
+    const until = performance.now() + 4000;
+    await Promise.race([R.compileAsync(S, cam), new Promise((go) => setTimeout(go, 4000))]);
+    await warm(S, until);
     for (const m of boards) {
       R.initTexture(m.map!);
       await rest();
