@@ -3,8 +3,9 @@ import { JOBS } from "@/site/data";
 import { DARK, FONT, GOLD, MAROON as MT, PAVE, STONE, WALL as W, WOOD, type Tools } from "./kit";
 import { land, mix, PAD, plot, river, rnd } from "./land";
 
-/* One building per project, the ImagineArt tower and the trophy. Returns them with the parts that move. */
-export function makeBuildings(S: T.Scene, tools: Tools) {
+/* One building per project, the ImagineArt tower and the trophy. Returns them with the parts that move.
+   Each yield is a place where the page may take a breath (see slowly in kit.ts). */
+export function* makeBuildings(S: T.Scene, tools: Tools) {
   const { std, canvas, kit, Q, board, flat, ball } = tools;
   const paving = kit(),
     B: Record<string, T.Group> = {};
@@ -56,6 +57,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   }
 
   // Khabardar: river station. The striped staff stands in the water and measures it.
+  yield;
   k = kit()
     .cyl(1.75, 1.85, 0.4, STONE)
     .cyl(1, 1.28, 4.5, W, 0, 0.4)
@@ -79,6 +81,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g.add(siren);
 
   // Jarvis: a dark, quiet house with the assistant floating above it
+  yield;
   k = kit()
     .box(4.6, 2.5, 3.6, "#46525a")
     .box(2, 2.5, 0.14, WOOD, -1.2, 0, 1.8)
@@ -131,6 +134,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g.add(heart);
 
   // IntruX: lookout with a sweeping camera
+  yield;
   k = kit();
   for (const [x, z] of [
     [-1, -1],
@@ -175,6 +179,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g.add(eye);
 
   // InternPulse: brick office, rated five stars
+  yield;
   k = kit()
     .box(4.6, 6.6, 3.6, "#746c98")
     .box(4.9, 0.25, 3.9, "#e6e2da", 0, 6.6)
@@ -212,6 +217,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   }
 
   // WhatsApp Scheduler: post office with a clock running on Islamabad time
+  yield;
   k = kit()
     .box(5.2, 2.6, 3.4, W)
     .box(5.3, 0.35, 3.5, STONE)
@@ -241,6 +247,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
     mm = hand(0.045, 0.46);
 
   // Muslim Traders: warehouse in the maroon of the new site, with its MT mark on the roof
+  yield;
   k = kit()
     .box(6.8, 3, 4.4, "#e9e2d6")
     .box(6.9, 0.9, 4.5, "#a08d80")
@@ -291,6 +298,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g.add(coin);
 
   // NUST Pulse: campus hall with columns
+  yield;
   k = kit();
   for (let i = 0; i < 3; i++) k.box(6.6 - i * 0.35, 0.18, 4.7 - i * 0.4, "#d9d4c8", 0, i * 0.18);
   k.box(5.4, 2.8, 3, "#e8e4da", 0, 0.54, -0.4)
@@ -308,6 +316,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g = place("nust-pulse", k, ["NUST Pulse", "#5f5c80"], 3.54, 2, 2.5);
 
   // NUST Cafe: a dhaba with an awning and tables outside
+  yield;
   k = kit()
     .box(4.8, 2.7, 3, "#d9b18c")
     .box(4.9, 0.5, 3.1, "#9c5b3c")
@@ -331,6 +340,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   });
 
   // StudySnap: a library whose floors slide out like a pile of cards
+  yield;
   k = kit();
   [
     [0, 0],
@@ -349,6 +359,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   g = place("studysnap", k, ["StudySnap", "#2f5d62"], 5.55, 1.2, 2.6);
 
   // Kidney Transplant DBMS: hospital
+  yield;
   k = kit()
     .box(6, 3, 3.4, "#eeece6")
     .box(2.3, 5, 3.6, "#e2dfd7", -1.2)
@@ -453,6 +464,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       .rotateX(-Math.PI / 2)
       .translate(x, y, z);
   };
+  yield;
   k = kit()
     .geo(slab(10, 7.6, 0.5, 0.35, 0, 0, 0.2), STONE)
     .geo(slab(9, 6.8, 0.8, 0.3, 0, 2.75, 0.2), "#f1efe9")
@@ -477,6 +489,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       g.add(q);
       return q;
     };
+    yield;
     add(shaft(7.2, 5.4, 1.05, 3.05, 15.1, 0, 0), skin);
     for (const y of [3.05, 18, 15.32]) add(slab(7.56, 5.76, 1.12, 0.07, 0, y, 0), led);
     const word = (text: string, w: number, h: number, y: number, z: number, f: string) => {
@@ -495,7 +508,9 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
       m.position.set(0, y, z);
       return m;
     };
+    yield;
     word("ImagineArt", 6.5, 1.9, 16.6, 2.78, "#fff");
+    yield;
     const back = word("ImagineArt", 6.5, 1.9, 16.6, -2.78, "#fff");
     back.rotation.y = Math.PI;
     word("Vyro", 2.6, 0.8, 2.74, 4.99, "#fff");
@@ -560,6 +575,7 @@ export function makeBuildings(S: T.Scene, tools: Tools) {
   }
 
   // Heist: a bank with a gold vault door, the green exit, guards outside and an alarm on the roof
+  yield;
   k = kit()
     .box(6, 3.5, 3.6, "#56657d")
     .box(6.4, 0.3, 4, "#3d4b63", 0, 3.5)

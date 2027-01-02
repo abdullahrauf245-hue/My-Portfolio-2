@@ -1,7 +1,7 @@
 import * as T from "three";
 import { streaks, type Day } from "@/site/contributions";
-import { DARK, GOLD, MAROON as MT, PAVE, STONE, WOOD, type Tools } from "./kit";
-import { land, MOSQUE, PAD, river, rnd, sm } from "./land";
+import { DARK, GOLD, MAROON as MT, PAVE, WOOD, type Tools } from "./kit";
+import { land, mix, MOSQUE, PAD, plot, river, rnd, sm } from "./land";
 
 /* Everything that is not a project: light, ground, river, roads, bridges, trees, clouds and people. */
 export function makeSky(R: T.WebGLRenderer, S: T.Scene) {
@@ -25,18 +25,24 @@ export function makeSky(R: T.WebGLRenderer, S: T.Scene) {
   }
 }
 
-export function makeGround(S: T.Scene, { std, canvas }: Tools) {
+export function* makeGround(S: T.Scene, { matt, worn, grain }: Tools) {
   {
-    const g = new T.PlaneGeometry(190, 130, 190, 130).rotateX(-Math.PI / 2),
+    // Fine squares in the town, large ones in the hills: a third of the triangles, same shape where you look.
+    const g = new T.PlaneGeometry(190, 130, 112, 72).rotateX(-Math.PI / 2),
       p = g.attributes.position,
       c = [],
       k = new T.Color(),
       q = new T.Color();
+    const wide = (v: number, inner: number, outer: number, share: number) => {
+      const a = Math.abs(v) / outer;
+      return Math.sign(v) * (a < share ? (a / share) * inner : mix(inner, outer, (a - share) / (1 - share)));
+    };
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        z = p.getZ(i),
+      if (i % 400 == 0) yield;
+      const x = wide(p.getX(i), 44, 95, 0.68),
+        z = wide(p.getZ(i), 27, 65, 0.65),
         y = land(x, z);
-      p.setY(i, y);
+      p.setXYZ(i, x, y, z);
       k.set("#7f9f58")
         .lerp(q.set("#4f7446"), sm(2.4, 9, y))
         .lerp(q.set("#5c6b57"), sm(12, 21, y) * 0.7);
@@ -46,29 +52,23 @@ export function makeGround(S: T.Scene, { std, canvas }: Tools) {
     }
     g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
     g.computeVertexNormals();
-    const map = canvas(256, 256, (x) => {
-      x.fillStyle = "#f0f0f0";
-      x.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 9000; i++) {
-        const v = (190 + rnd() * 65) | 0;
-        x.fillStyle = `rgba(${v},${v},${v - 12},.5)`;
-        x.fillRect(rnd() * 256, rnd() * 256, 1, 1 + rnd() * 3);
-      }
-    });
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(48, 33);
-    const m = new T.Mesh(g, std({ vertexColors: true, map, roughness: 1, envMapIntensity: 0.35 }));
+    for (let i = 0; i < 36000; i++) rnd(); // the old grass picture drew this many numbers; without them every tree would move
+    const m = new T.Mesh(g, worn(matt({ vertexColors: true }), "grass"));
+    m.renderOrder = 1; // after the buildings and trees, so the ground behind them costs nothing
     m.receiveShadow = true;
     S.add(m);
   }
 
-  // Calm water: small ripples tilt the reflection of the sky, and the sun leaves a glint.
+  // River water: moving ripples tilt the reflection of the sky, the middle is deep, the edges carry a little foam,
+  // and the sun leaves a glint. At a distance it fades into the same haze as the hills.
   const wu = {
     t: { value: 0 },
     deep: { value: new T.Color("#2f6f86") },
     lite: { value: new T.Color("#cfe6ee") },
     sun: { value: new T.Vector3(0, 1, 0) },
     glow: { value: new T.Color("#fff") },
+    haze: { value: new T.Color("#fff") },
+    grain: { value: grain },
   };
   const water = new T.Mesh(
     new T.PlaneGeometry(190, 130).rotateX(-Math.PI / 2),
@@ -76,12 +76,21 @@ export function makeGround(S: T.Scene, { std, canvas }: Tools) {
       uniforms: wu,
       transparent: true,
       vertexShader: `varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-      fragmentShader: `uniform vec3 deep,lite,sun,glow;uniform float t;varying vec3 w;
- vec2 rip(vec2 p,vec2 d,float f,float s){return d*cos(dot(p,d)*f+t*s);}
- void main(){vec3 e=normalize(cameraPosition-w);float far=1./(1.+length(cameraPosition-w)*.018);vec2 p=w.xz;
- vec2 g=rip(p,vec2(.8,.6),2.1,1.1)+rip(p,vec2(-.35,.94),3.3,1.5)*.8+rip(p,vec2(.98,-.2),5.7,2.1)*.5+rip(p,vec2(.3,-.95),9.1,2.6)*.35;
- vec3 n=normalize(vec3(g.x*.07*far,1.,g.y*.07*far));float f=.12+.88*pow(1.-max(0.,dot(n,e)),2.6);
- vec3 c=mix(deep,lite,clamp(f*1.25,0.,1.))+glow*pow(max(0.,dot(n,normalize(sun+e))),260.)*.9;gl_FragColor=vec4(c,.94);
+      fragmentShader: `uniform vec3 deep,lite,sun,glow,haze;uniform float t;uniform sampler2D grain;varying vec3 w;
+ void main(){vec3 e=cameraPosition-w;float D=length(e);e/=D;float far=1./(1.+D*.02);vec2 p=w.xz;
+ vec4 a=texture2D(grain,p*.055+vec2(t*.011,t*.006)),b=texture2D(grain,p*.17+vec2(-t*.021,t*.013)),c=texture2D(grain,p*.43+vec2(t*.03,-t*.024));
+ vec2 g=(a.gb-.5)*1.5+(b.gb-.5)*1.2+(c.gb-.5)*.9;
+ vec3 n=normalize(vec3(g.x*.62*far,1.,g.y*.62*far));
+ float f=.05+.95*pow(1.-max(0.,dot(n,e)),3.2);
+ float bank=abs(w.z-2.2*sin(w.x*.12)),edge=smoothstep(1.7,0.,4.5-bank)*step(bank,4.6);
+ vec3 body=mix(deep*.62,deep*1.1+vec3(.03,.06,.045),edge*.8+a.r*.25);
+ vec3 sky=mix(lite,lite*vec3(.52,.56,.5),edge*.55);
+ vec3 col=mix(body,sky,clamp(f*1.5,0.,1.));
+ float foam=smoothstep(.34,0.,4.5-bank+(b.r-.5)*.5)*step(bank,4.6)*smoothstep(.42,.6,c.r+a.r*.25);
+ col=mix(col,lite*1.05,foam*.5*step(w.y,-.2));
+ col+=glow*pow(max(0.,dot(n,normalize(sun+e))),340.)*1.3;
+ col=mix(col,haze,smoothstep(60.,135.,D)*.85);
+ gl_FragColor=vec4(col,.95);
  #include <colorspace_fragment>
  }`,
     }),
@@ -93,12 +102,12 @@ export function makeGround(S: T.Scene, { std, canvas }: Tools) {
 }
 
 /* The GitHub field: one plant per day. */
-export function makeField(S: T.Scene, { kit, flat, board }: Tools, days: Day[]) {
+export function makeField({ kit, matt, board }: Tools, days: Day[]) {
   {
     const n = days.length,
       off = new Date(days[0].date).getUTCDay(),
       max = Math.max(...days.map((d) => d.count)),
-      m = new T.InstancedMesh(new T.CylinderGeometry(0.1, 0.2, 1, 8).translate(0, 0.5, 0), flat("#fff", { roughness: 0.9 }), n),
+      m = new T.InstancedMesh(crop(), matt({ vertexColors: true, side: T.DoubleSide }), n),
       o = new T.Object3D(),
       c = new T.Color();
     const G = new T.Group();
@@ -119,23 +128,55 @@ export function makeField(S: T.Scene, { kit, flat, board }: Tools, days: Day[]) 
     days.forEach((d, i) => {
       const w = Math.floor((i + off) / 7),
         r = (i + off) % 7,
-        h = d.count ? 0.25 + 1.6 * Math.sqrt(d.count / max) : 0.04;
+        h = d.count ? 0.4 + 1.6 * Math.sqrt(d.count / max) : 0.04;
       o.position.set((w - 26) * 0.55, 0.1, (r - 3) * 0.6);
-      o.scale.set(1, h, 1);
+      o.rotation.y = i * 2.4;
+      o.scale.set(d.count ? 1.45 : 0.6, h, d.count ? 1.45 : 0.6);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
       m.setColorAt(
         i,
         c.set(
           d.count
-            ? ["#9bb65a", "#7fa348", "#c9b04a", "#dba13a"][Math.min(3, Math.floor(Math.sqrt(d.count / max) * 4))]
+            ? ["#a9cc5c", "#8fc04a", "#dcc04c", "#f0ae38"][Math.min(3, Math.floor(Math.sqrt(d.count / max) * 4))]
             : "#77593f",
         ),
       );
     });
     m.castShadow = m.receiveShadow = true;
-    S.add(G);
+    return G;
   }
+}
+/* One plant: six leaves that bend outwards around a stem. */
+function crop() {
+  const P: number[] = [],
+    C: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4,
+      y = i * 0.11,
+      [c, s] = [Math.cos(a), Math.sin(a)],
+      at = (out: number, side: number, up: number) => {
+        P.push(c * out - s * side, up, s * out + c * side);
+        C.push(...Array(3).fill(0.72 + up * 0.5));
+      },
+      top = Math.min(1, y + 0.52);
+    // a narrow leaf: up and out, then the tip hangs a little
+    (at(0, -0.05, y), at(0, 0.05, y), at(0.13, 0.055, top));
+    (at(0, -0.05, y), at(0.13, 0.055, top), at(0.13, -0.055, top));
+    (at(0.13, -0.055, top), at(0.13, 0.055, top), at(0.25, 0, top - 0.09));
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(C, 3));
+  // Light falls on a field from above, whichever way a leaf points.
+  g.setAttribute(
+    "normal",
+    new T.Float32BufferAttribute(
+      P.map((_, i) => (i % 3 == 1 ? 1 : 0)),
+      3,
+    ),
+  );
+  return g;
 }
 
 /* Camera direction for each stop. Trees stay out of the line between a building and its camera. */
@@ -156,14 +197,14 @@ export const DIR: Record<string, [number, number, number]> = {
   awards: [0.3, 0.26, 1],
 };
 
-export function makeScenery(
+export function* makeScenery(
   S: T.Scene,
   tools: Tools,
   B: Record<string, T.Group>,
   paving: ReturnType<Tools["kit"]>,
   led: T.Material,
 ) {
-  const { std, canvas, solid, glass, kit, Q, merge, flat } = tools;
+  const { std, matt, worn, time, canvas, solid, kit, Q, merge, flat } = tools;
   // A nod to Faisal Mosque under the Margalla Hills: a folded shell between four thin minarets
   {
     const q = kit().box(17, 1.6, 17, "#d6d1c5", 0, -1).box(13, 0.5, 13, "#e4e0d6", 0, 0.6),
@@ -213,10 +254,12 @@ export function makeScenery(
     G.computeVertexNormals();
     const n = G.attributes.normal;
     if (y0 == y1) for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
-    const m = new T.Mesh(G, std({ color: c, side: T.DoubleSide, roughness: 0.95 }));
+    const m = new T.Mesh(G, worn(matt({ color: c, side: T.DoubleSide }), "wall"));
+    m.renderOrder = 1;
     m.receiveShadow = true;
     S.add(m);
   }
+  yield;
   for (const s of [-1, 1]) {
     strip(s * 4.5, s * 4.5, -2.4, 0.2, "#a39d90");
     strip(s * 4.42, s * 4.82, 0.2, 0.2, "#d5d0c4");
@@ -257,22 +300,54 @@ export function makeScenery(
     S.add(m);
   }
 
+  // A round soft spot, used for lamp light, for the shade beside buildings and for the shadows of things that move
+  const spot = canvas(64, 64, (x) => {
+      const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.5, "rgba(255,255,255,.42)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, 64, 64);
+    }),
+    soft = (o: T.MeshBasicMaterialParameters) =>
+      new T.MeshBasicMaterial({
+        map: spot,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        ...o,
+      }),
+    lampM = soft({ color: "#ffb765", blending: T.AdditiveBlending, opacity: 0, fog: false }),
+    shade = soft({ color: "#1c2018", opacity: 0.5 });
+
   // trees, lamps, clouds, walkers
-  const inst = (geo: T.BufferGeometry, m: T.Material, list: number[][], tint = false) => {
-    const q = new T.InstancedMesh(geo, m, list.length),
-      o = new T.Object3D(),
-      c = new T.Color();
+  // Split into strips of land, so the ones off screen are not drawn.
+  const inst = (geo: T.BufferGeometry, m: T.Material, list: number[][], tint = false, shadow = true) => {
+    const o = new T.Object3D(),
+      c = new T.Color(),
+      parts = new Map<number, [T.Matrix4, T.Color][]>();
     list.forEach((a, i) => {
       o.position.set(a[0], a[1], a[2]);
       o.scale.setScalar(a[3]);
+      if (a[4]) o.scale.y *= a[4];
       o.rotation.y = i * 2.4;
       o.updateMatrix();
-      q.setMatrixAt(i, o.matrix);
-      if (tint) q.setColorAt(i, c.setHSL(0.24 + rnd() * 0.05, 0.26 + rnd() * 0.12, 0.7 + rnd() * 0.16));
+      if (tint) c.setHSL(0.19 + rnd() * 0.1, 0.24 + rnd() * 0.2, 0.62 + rnd() * 0.26);
+      const k = Math.floor((a[0] + 75) / 25) * 2 + +(a[2] < -24);
+      parts.set(k, [...(parts.get(k) || []), [o.matrix.clone(), c.clone()]]);
     });
-    q.castShadow = q.receiveShadow = true;
-    S.add(q);
-    return q;
+    for (const p of parts.values()) {
+      const q = new T.InstancedMesh(geo, m, p.length);
+      p.forEach(([x, k], i) => {
+        q.setMatrixAt(i, x);
+        if (tint) q.setColorAt(i, k);
+      });
+      q.castShadow = shadow;
+      q.receiveShadow = true;
+      S.add(q);
+    }
   };
   const blocks = (x: number, z: number) =>
     Object.entries(DIR).some(([s, [a, , c]]) => {
@@ -303,26 +378,26 @@ export function makeScenery(
     for (const s of [-1, 1]) for (const u of [-0.5, 1, 2.5]) spots.push([x + s * 5.9, B.work.position.y + 0.5, z + u, 0.62]);
   }
   // Crown: small leaf clumps whose light comes from the middle of the tree, so it reads as one soft mass.
-  const crown = (() => {
+  const crown = (clumps: number, size: number) => {
     const P = [],
       N = [],
       C = [],
       v = new T.Vector3(),
       c = new T.Vector3(0, 2.15, 0);
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < clumps; i++) {
       const a = i * 2.4,
-        y = 1 - (2 * (i + 0.5)) / 30,
+        y = 1 - (2 * (i + 0.5)) / clumps,
         r = Math.sqrt(1 - y * y),
-        X = Math.cos(a) * r * 0.82,
-        Y = 2.15 + y * 0.82,
-        Z = Math.sin(a) * r * 0.82,
-        G = new T.IcosahedronGeometry(0.36 + rnd() * 0.14, 0),
+        X = Math.cos(a) * r * 0.8,
+        Y = 2.15 + y * 0.84,
+        Z = Math.sin(a) * r * 0.8,
+        G = new T.IcosahedronGeometry(size + rnd() * 0.16, 0),
         p = G.attributes.position,
-        l = 0.86 + rnd() * 0.2;
+        l = 0.84 + rnd() * 0.24;
       for (let j = 0; j < p.count; j++) {
         v.set(p.getX(j) + X, p.getY(j) + Y, p.getZ(j) + Z);
         P.push(...v.toArray());
-        const q = l * (0.62 + 0.38 * sm(1.1, 3, v.y));
+        const q = l * (0.5 + 0.5 * sm(1.1, 2.9, v.y));
         C.push(q, q, q);
         v.sub(c).normalize();
         N.push(...v.toArray());
@@ -333,22 +408,36 @@ export function makeScenery(
     G.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
     G.setAttribute("color", new T.Float32BufferAttribute(C, 3));
     return G;
-  })();
+  };
   const isPine = ([, , z]: number[], i: number) => z < -24 && i % 5 < 3,
-    leaf = (c: string) => std({ color: c, vertexColors: true, roughness: 1, envMapIntensity: 0.4 }),
+    leaf = (c: string) => worn(matt({ color: c, vertexColors: true }), "leaf"),
     round = spots.filter((s, i) => !isPine(s, i)),
     pine = spots.filter(isPine);
-  inst(new T.CylinderGeometry(0.08, 0.14, 1.6, 7).translate(0, 0.8, 0), flat("#6b5442", { roughness: 1 }), round);
-  inst(crown, leaf("#7f9d57"), round, true);
+  yield;
+  inst(new T.CylinderGeometry(0.08, 0.14, 1.6, 5, 1, true).translate(0, 0.8, 0), flat("#6b5442", { roughness: 1 }), round);
+  {
+    // Trees in the town get full crowns. The woods behind it are always far away, so a few large clumps are enough.
+    const green = leaf("#839c5c"),
+      back = ([, , z]: number[]) => z < -22;
+    inst(
+      crown(12, 0.54),
+      green,
+      round.filter((s) => !back(s)),
+      true,
+    );
+    yield;
+    inst(crown(6, 0.76), green, round.filter(back), true);
+  }
+  yield;
   {
     const a: [T.BufferGeometry, T.Color][] = [];
     for (let i = 0; i < 4; i++)
       a.push([
-        new T.ConeGeometry(0.95 - i * 0.2, 1.25, 9, 1).toNonIndexed().translate(0, 1 + i * 0.68, 0),
+        new T.ConeGeometry(0.95 - i * 0.2, 1.25, 7, 1, true).toNonIndexed().translate(0, 1 + i * 0.68, 0),
         new T.Color().setScalar(0.72 + i * 0.1),
       ]);
     inst(merge(a).geometry, leaf("#5b7f5c"), pine, true);
-    inst(new T.CylinderGeometry(0.09, 0.12, 0.6, 6).translate(0, 0.3, 0), flat("#5c4a3b", { roughness: 1 }), pine);
+    inst(new T.CylinderGeometry(0.09, 0.12, 0.6, 5, 1, true).translate(0, 0.3, 0), flat("#5c4a3b", { roughness: 1 }), pine);
   }
   {
     const L: number[][] = [];
@@ -356,10 +445,54 @@ export function makeScenery(
       for (const s of [-1, 1]) L.push([x + (s > 0 ? 3.7 : 0), 0.13, river(x + (s > 0 ? 3.7 : 0)) + s * 5.05, 1]);
     const q = kit().cyl(0.05, 0.08, 2.5, DARK, 0, 0, 0, 8).cyl(0.17, 0.12, 0.08, DARK, 0, 2.82, 0, 10).done()
       .children[0] as T.Mesh;
-    const post = inst(q.geometry, solid, L);
-    post.receiveShadow = false;
-    inst(new T.CylinderGeometry(0.13, 0.09, 0.32, 10).translate(0, 2.66, 0), led, L).castShadow = false;
+    inst(q.geometry, solid, L);
+    inst(new T.CylinderGeometry(0.13, 0.09, 0.32, 10).translate(0, 2.66, 0), led, L, false, false);
+    // At night each lamp lights the ground under it.
+    const pool = new T.InstancedMesh(new T.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), lampM, L.length),
+      o = new T.Object3D();
+    L.forEach((a, i) => {
+      o.position.set(a[0], 0.2, a[2]);
+      o.updateMatrix();
+      pool.setMatrixAt(i, o.matrix);
+    });
+    pool.renderOrder = 2;
+    S.add(pool);
   }
+  yield;
+  // Soft dark ground around each building, where less sky light reaches.
+  {
+    const list = Object.entries(B).map(([s, b]) => ({ p: b.position, q: plot(s) })),
+      m = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade, list.length),
+      o = new T.Object3D();
+    list.forEach(({ p, q }, i) => {
+      o.position.set(p.x, p.y + 0.085, p.z);
+      o.scale.set(q[0] * 1.02, 1, q[1] * 1.02);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    S.add(m);
+  }
+  // Low bushes and tall grass on the lawns, away from roads, paving and paths
+  {
+    const list: number[][] = [];
+    for (let i = 0; i < 5000 && list.length < (innerWidth < 700 ? 34 : 64); i++) {
+      const x = (rnd() - 0.5) * 84,
+        z = (rnd() - 0.5) * 50,
+        d = Math.abs(z - river(x));
+      if (d < 8.3 || (z > 20 && Math.abs(x + 2) < 19)) continue;
+      if (
+        Object.entries(B).some(
+          ([s, b]) => Math.abs(b.position.x - x) < plot(s)[0] / 2 + 0.7 && Math.abs(b.position.z - z) < plot(s)[1] / 2 + 0.7,
+        )
+      )
+        continue;
+      if (Object.values(B).some((b) => Math.abs(b.position.x - x) < 1.7)) continue;
+      const k = 0.34 + rnd() * 0.3;
+      list.push([x, land(x, z) - 1.02 * k, z, k, 0.62]);
+    }
+    inst(crown(6, 0.7), leaf("#7c9650"), list, true, false);
+  }
+  yield;
   const puff = canvas(512, 256, (x) => {
     for (let i = 0; i < 70; i++) {
       const u = rnd(),
@@ -395,17 +528,35 @@ export function makeScenery(
       j: (rnd() - 0.5) * 0.4,
     })),
     fo = new T.Object3D(),
-    body = merge([
-      [new T.CapsuleGeometry(0.12, 0.42, 4, 10).toNonIndexed().translate(0, 0.36, 0), new T.Color("#fff")],
-      [new T.SphereGeometry(0.105, 12, 10).toNonIndexed().translate(0, 0.86, 0), new T.Color("#c79a78")],
+    part = (g: T.BufferGeometry, c: string, x: number, y: number, z = 0): [T.BufferGeometry, T.Color] => [
+      (g.index ? g.toNonIndexed() : g).translate(x, y, z),
+      new T.Color(c),
+    ],
+    // The shirt takes each person's own colour; skin, hair and trousers do not.
+    shirt = merge([
+      part(new T.CapsuleGeometry(0.1, 0.2, 2, 8).scale(1.15, 1, 0.8), "#fff", 0, 0.56),
+      part(new T.CapsuleGeometry(0.033, 0.26, 1, 5).rotateZ(0.14), "#e8e8e8", 0.145, 0.53),
+      part(new T.CapsuleGeometry(0.033, 0.26, 1, 5).rotateZ(-0.14), "#e8e8e8", -0.145, 0.53),
     ]).geometry,
-    fm = new T.InstancedMesh(body, std({ vertexColors: true }), 18);
+    rest = merge([
+      part(new T.CylinderGeometry(0.055, 0.042, 0.4, 6).rotateX(0.16), "#3a4048", 0.055, 0.2, -0.02),
+      part(new T.CylinderGeometry(0.055, 0.042, 0.4, 6).rotateX(-0.16), "#3a4048", -0.055, 0.2, 0.02),
+      part(new T.SphereGeometry(0.082, 8, 6), "#c08e69", 0, 0.85, 0.008),
+      part(new T.SphereGeometry(0.088, 8, 4, 0, 6.283, 0, 1.5), "#2b211b", 0, 0.865, -0.014),
+    ]).geometry,
+    fm = new T.InstancedMesh(shirt, matt({ vertexColors: true }), 18),
+    fh = new T.InstancedMesh(rest, matt({ vertexColors: true }), 18);
+  fh.frustumCulled = false;
+  S.add(fh);
   folk.forEach((_, i) =>
     fm.setColorAt(i, new T.Color(["#8c4a55", "#d8cdb8", "#56707c", "#f0ece2", "#5b6b52", "#3b4349"][i % 6])),
   );
-  fm.castShadow = true;
   fm.frustumCulled = false;
   S.add(fm);
+  // Walkers, the lorry and the boat move, so they carry a soft spot instead of a real shadow. The real ones are drawn once.
+  const under = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade, folk.length + 1);
+  under.frustumCulled = false;
+  S.add(under);
   const truck = kit()
     .box(1.6, 1.05, 0.95, "#f1ede4", -0.42, 0.3)
     .box(1.62, 0.2, 0.97, MT, -0.42, 0.62)
@@ -416,6 +567,7 @@ export function makeScenery(
     for (const z of [-0.42, 0.42])
       truck.geo(Q(new T.CylinderGeometry(0.21, 0.21, 0.14, 18), x, 0.21, z, 0, Math.PI / 2), "#25282a");
   const lorry = truck.done();
+  lorry.traverse((o) => (o.castShadow = false));
   S.add(lorry);
   const boat = kit()
     .geo(Q(new T.SphereGeometry(0.5, 20, 8, 0, 6.283, Math.PI / 2, Math.PI / 2).scale(2, 0.7, 0.8), 0, 0.3, 0), "#f1ede4")
@@ -426,8 +578,8 @@ export function makeScenery(
     const s = new T.Shape([new T.Vector2(0, 0), new T.Vector2(0.85, 0), new T.Vector2(0, 1.45)]),
       m = new T.Mesh(new T.ShapeGeometry(s), flat("#faf7ef", { side: T.DoubleSide }));
     m.position.set(0.13, 0.55, 0);
-    m.castShadow = true;
     boat.add(m);
+    boat.traverse((o) => (o.castShadow = false));
   }
   S.add(boat);
   const night = new T.Points(
@@ -453,5 +605,55 @@ export function makeScenery(
   );
   S.add(night);
 
-  return { clouds, cloudM, folk, fo, fm, lorry, boat, night };
+  // Birds: a loose flock that circles over the river. The wings beat in the shader.
+  const flock = (() => {
+    const g = new T.BufferGeometry(),
+      n = innerWidth < 700 ? 9 : 16;
+    // two wings of two triangles each, and a body; x is how far out on the wing a point is
+    const P = [0, 0, 0.16, 0.34, 0, 0.06, 0, 0, -0.16, 0.34, 0, 0.06, 0.72, 0, -0.1, 0, 0, -0.16];
+    const all = [
+      ...P,
+      ...P.map((v, i) => (i % 3 ? v : -v)),
+      0,
+      0.02,
+      0.3,
+      0.05,
+      0,
+      -0.1,
+      -0.05,
+      0,
+      -0.1,
+      0,
+      0.02,
+      -0.38,
+      0.06,
+      0,
+      -0.1,
+      -0.06,
+      0,
+      -0.1,
+    ];
+    g.setAttribute("position", new T.Float32BufferAttribute(all, 3));
+    const m = new T.MeshBasicMaterial({ color: "#39424a", side: T.DoubleSide });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.time = time;
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float time;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nfloat id=float(gl_InstanceID),glide=smoothstep(-.3,.5,sin(time*.5+id*1.7));transformed.y+=abs(position.x)*(.25+.75*sin(time*(8.+mod(id,3.))+id*2.1)*glide);",
+        );
+    };
+    const q = new T.InstancedMesh(g, m, n);
+    q.frustumCulled = false;
+    S.add(q);
+    return Array.from({ length: n }, () => ({
+      a: -rnd() * 0.5,
+      r: (rnd() - 0.5) * 5,
+      y: (rnd() - 0.5) * 3,
+      k: 0.55 + rnd() * 0.3,
+    })).map((b) => ({ ...b, q }));
+  })();
+
+  return { clouds, cloudM, folk, fo, fm, fh, under, lorry, boat, night, flock, lampM, shade, spots };
 }

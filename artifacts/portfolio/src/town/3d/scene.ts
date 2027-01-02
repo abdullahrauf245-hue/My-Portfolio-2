@@ -3,57 +3,63 @@ import type { Day } from "@/site/contributions";
 import { PROJECTS } from "@/site/data";
 import { COLOR } from "../colors";
 import { makeBuildings } from "./buildings";
-import { makeTools } from "./kit";
+import { makeTools, rest, slowly } from "./kit";
 import { land, mix, PAD, plot, reseed, river, sm } from "./land";
+import { makePath } from "./path";
 import { DIR, makeField, makeGround, makeScenery, makeSky } from "./scenery";
 
 export type Town = {
   go: (id: string, quick?: boolean) => void;
   plant: (days: Day[]) => void;
   light: (u: number) => void;
+  show: () => Promise<void>;
   stop: () => void;
 };
 
-/* go: move to a section. plant: add the GitHub field. light: set the time of day (0 to 1). stop: free everything.
+/* go: move to a section. plant: add the GitHub field. light: set the time of day (0 to 1).
+   show: get everything ready and start drawing. stop: free everything.
 
    Draws the town behind the page and walks the camera through it as the page scrolls.
-   root holds the page's words; the camera stops are its sections. Throws if the browser has no WebGL. */
-export function startTown(root: HTMLElement): Town {
+   root holds the page's words; the camera stops are its sections. Throws if the browser has no WebGL.
+   The town is built in small slices, so the page stays responsive meanwhile. */
+export async function startTown(root: HTMLElement): Promise<Town> {
   const $ = (s: string) => root.querySelector(s) as HTMLElement,
     calm = matchMedia("(prefers-reduced-motion:reduce)").matches,
     off = new AbortController(),
     { signal } = off;
   let planted = false;
-  // Edge smoothing is the slowest part of this scene. Sharp or large screens draw extra pixels instead.
-  const smooth = devicePixelRatio < 1.5 && innerWidth * innerHeight < 1.4e6;
-  const R = new T.WebGLRenderer({ canvas: $("#c") as HTMLCanvasElement, antialias: smooth, alpha: true });
-  const small = Math.min(innerWidth, innerHeight) < 700; // a phone, either way up: fewer pixels and lighter shadows
-  let ratio = smooth
-    ? devicePixelRatio
-    : Math.min(Math.max(devicePixelRatio, 1.35), small ? 1.5 : 1.75, Math.max(1, Math.sqrt(4.2e6 / innerWidth / innerHeight)));
-  R.setPixelRatio(ratio);
+  const R = new T.WebGLRenderer({ canvas: $("#c") as HTMLCanvasElement, antialias: true, alpha: true });
+  const small = Math.min(innerWidth, innerHeight) < 700; // a phone, either way up
+  // How many pixels to draw is chosen once, before the town shows (see settle below), and never while you scroll.
+  const MEMO = "town-pixels";
+  let ratio = Math.min(devicePixelRatio, 1.5);
   R.shadowMap.autoUpdate = false;
   R.shadowMap.enabled = true;
-  R.shadowMap.type = small ? T.PCFShadowMap : T.PCFSoftShadowMap;
+  R.shadowMap.type = T.BasicShadowMap; // kit.ts smooths its edges
   R.toneMapping = T.NoToneMapping;
   const S = new T.Scene(),
     cam = new T.PerspectiveCamera(32, 1, 0.5, 260);
   const fog = (S.fog = new T.Fog("#fff", 62, 140));
   const sun = new T.DirectionalLight("#fff", 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  // One shadow picture of the whole town. Nothing in it moves, so it is drawn once and again only when the sun moves.
+  sun.shadow.mapSize.setScalar(small ? 2048 : 3072);
   sun.shadow.normalBias = 0.06;
-  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 36, bottom: -36, near: 1, far: 160 });
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 38, bottom: -38, near: 1, far: 160 });
+  sun.target.position.set(3, 0, 0);
   const sky = new T.HemisphereLight("#fff", "#7a9a5a", 1.4);
   S.add(sun, sun.target, sky);
 
+  await rest();
   reseed();
   const tools = makeTools(),
     { mats, glass, boards } = tools;
+  await rest();
   makeSky(R, S);
-  const { water, wu } = makeGround(S, tools);
-  const { B, paving, siren, mind, rings, heart, eye, beam, hh, mm, coin, steam, skin, led } = makeBuildings(S, tools);
-  const { clouds, cloudM, folk, fo, fm, lorry, boat, night } = makeScenery(S, tools, B, paving, led);
+  await rest();
+  const { water, wu } = await slowly(makeGround(S, tools));
+  const { B, paving, siren, mind, rings, heart, eye, beam, hh, mm, coin, steam, skin, led } = await slowly(makeBuildings(S, tools));
+  const { clouds, cloudM, folk, fo, fm, fh, under, lorry, boat, night, flock, lampM, shade, spots } = await slowly(makeScenery(S, tools, B, paving, led));
   const pins = Object.entries(B)
     .filter(([s]) => COLOR[s])
     .map(([s, b]) => {
@@ -66,19 +72,20 @@ export function startTown(root: HTMLElement): Town {
   // --- the day: 0 is morning, .3 noon, .72 sunset, 1 night (see daylight.ts) --------
   type Hour = [at: number, top: string, low: string, sun: string, sunPower: number, skyPower: number, x: number, y: number, lamps: number];
   const day: Hour[] = [
-    [0, "#7fb2d9", "#e3edf0", "#ffe9cc", 2.5, 0.55, 34, 30, 0],
-    [0.3, "#6aa6d6", "#dfeaf0", "#fff6ea", 2.7, 0.6, 14, 44, 0],
-    [0.55, "#7ba3c4", "#f3e2c6", "#ffdfb4", 2.6, 0.6, -26, 28, 0],
-    [0.72, "#4a4f80", "#d98f72", "#ffb27a", 2.1, 0.6, -34, 17, 0.5],
-    [0.86, "#2c3860", "#8d7793", "#a9aede", 0.9, 0.7, -20, 28, 0.9],
-    [1, "#0c1730", "#2c4166", "#a9bdf0", 0.75, 0.6, 16, 38, 1],
+    [0, "#7fb2d9", "#e3edf0", "#ffe9cc", 2.7, 0.55, 36, 24, 0],
+    [0.3, "#6aa6d6", "#dfeaf0", "#fff6ea", 3, 0.58, 32, 36, 0],
+    [0.55, "#7ba3c4", "#f3e2c6", "#ffdfb4", 2.9, 0.58, -34, 26, 0],
+    [0.72, "#4a4f80", "#d98f72", "#ffb27a", 2.5, 0.58, -40, 15, 0.5],
+    [0.86, "#2c3860", "#8d7793", "#a9aede", 0.9, 0.7, -30, 28, 0.9],
+    [1, "#0c1730", "#2c4166", "#a9bdf0", 0.85, 0.6, 30, 34, 1],
   ];
   const ca = new T.Color(),
     cb = new T.Color(),
     lerpC = (a: string, b: string, t: number) => ca.set(a).lerp(cb.set(b), t);
   let lit = 0,
     skyNow = 0,
-    skyAim = 0;
+    skyAim = 0,
+    sunAt = -1; // the time of day the shadows were drawn for
   function setDay(u: number) {
     let i = day.findIndex((d, j) => j && u <= d[0]);
     if (i < 1) i = day.length - 1;
@@ -91,11 +98,15 @@ export function startTown(root: HTMLElement): Town {
     root.style.background = `linear-gradient(${top},${low} 70%)`;
     fog.color.set(low);
     sun.color.copy(lerpC(a[3], b[3], t));
-    sun.intensity = n(4);
-    sky.intensity = n(5);
+    // On a big change (the Night button) the sun dims, moves while it is dim, and comes back: one new shadow picture, no stutter.
+    const turn = Math.abs(skyAim - sunAt);
+    sun.intensity = n(4) * (turn > 0.06 && sunAt >= 0 ? Math.max(0.12, 1 - (1 - Math.abs(skyAim - u) / turn) * 2.4) : 1);
+    sky.intensity = n(5) * 2.5; // also the light that bounces off the ground and the sky
     sky.color.set(low).lerp(cb.set("#fff"), 0.65);
-    sun.position.set(n(6), n(7), 26);
     lit = n(8);
+    lampM.opacity = lit * 0.34;
+    shade.opacity = 0.5 - 0.15 * lit;
+    wu.haze.value.set(low);
     glass.emissiveIntensity = lit * 0.95;
     skin.emissiveIntensity = lit * 0.95;
     led.emissiveIntensity = lit * 1.6;
@@ -110,7 +121,20 @@ export function startTown(root: HTMLElement): Town {
     wu.deep.value.set("#2f6f86").lerp(cb.set("#0b1f38"), lit);
     wu.lite.value.set(low).lerp(cb.set(top), 0.35);
     wu.glow.value.copy(sun.color).multiplyScalar(1 - 0.6 * lit);
-    wu.sun.value.set(n(6), n(7), 26).normalize();
+  }
+  function moveSun(u: number) {
+    sunAt = u;
+    const i = Math.max(
+        1,
+        day.findIndex((d, j) => j && u <= d[0]),
+      ),
+      a = day[i - 1],
+      b = day[i],
+      t = (u - a[0]) / (b[0] - a[0]);
+    sun.position.set(mix(a[6], b[6], t), mix(a[7], b[7], t), 19); // from the side, so you can see the shadows
+    wu.sun.value.copy(sun.position).normalize();
+    sun.position.add(sun.target.position);
+    R.shadowMap.needsUpdate = true;
   }
 
   // --- camera: one stop per section, fitted to the space the card leaves free ---
@@ -136,7 +160,7 @@ export function startTown(root: HTMLElement): Town {
   };
   const TOWN = box([-26, 0, -14], [38, 8, 14]);
   type Shot = { p: T.Vector3; t: T.Vector3; x: number; y: number; r: number };
-  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; s0: number; s1: number; v: Shot };
+  type Stop = { e: HTMLElement; b: T.Box3; d: [number, number, number]; low?: 1; y: number; edge: number }; // y: where the page rests. edge: where it starts.
   const stops = [
     { e: $("#top"), b: box([-22, 0, -14], [34, 8, 16]), d: [0.1, 0.34, 1] },
     ...[...PROJECTS.map((p) => p.slug), "work"].map((s) => ({ e: document.getElementById(s)!, b: around(s), d: DIR[s] })),
@@ -182,19 +206,26 @@ export function startTown(root: HTMLElement): Town {
       r: hi,
     };
   }
-  // Where the page rests for a stop: a little way in, so a small nudge back does not leave it. Everything that jumps uses this.
-  const target = (s: Stop) => (s == stops[0] ? 0 : s.s0 + (s.s1 - s.s0) * 0.12);
+  // The camera travels one smooth path through every stop (see path.ts) and keeps moving for as long as the page does.
+  const solids = Object.values(B).map((b) => {
+      const q = new T.Box3().setFromObject(b.children[0]);
+      return [q.min.x, q.max.x, q.max.y, q.min.z, q.max.z];
+    }),
+    crowns = spots.map(([x, y, z, k]) => [x - 1.3 * k, x + 1.3 * k, y + 3.2 * k, z - 1.3 * k, z + 1.3 * k]),
+    path = makePath([...solids, ...crowns]);
+  // Where the page rests for a stop: its card is up and its building in place. Everything that jumps uses this.
+  const target = (s: Stop) => s.y;
   const here = () =>
     Math.max(
       0,
-      stops.findLastIndex((s, i) => !i || scrollY >= (stops[i - 1].s1 + s.s0) / 2),
+      stops.findLastIndex((s, i) => !i || scrollY >= s.edge),
     );
   let walls: { x0: number; x1: number; y0: number; y1: number; fixed: boolean }[] = []; // words and buttons the names must not touch
   function size() {
     const c = $("#c"),
       W = c.clientWidth,
       H = c.clientHeight,
-      turned = w && W != w ? stops[here()] : null; // the phone was turned: stay at the same stop
+      before = w && W != w ? path.place(scrollY) : null; // the window changed shape: stay at the same place on the walk
     if (W != w || H != h) {
       w = W;
       h = H;
@@ -211,6 +242,7 @@ export function startTown(root: HTMLElement): Town {
       last = stops.length - 1;
     // Each card is sticky and rests at one height for its whole section. Negative margins take it out of the section's
     // height, so the next card takes over in the same place. town.css gives the section its height.
+    const tall: number[] = [];
     const rest = stops.map(({ e }, i) => {
       if (!i || i == last) return 0;
       const card = e.firstElementChild as HTMLElement,
@@ -222,14 +254,10 @@ export function startTown(root: HTMLElement): Town {
       card.style.top = card.style.marginTop = `${top}px`;
       // The last card leaves by scrolling away, so the words after it never run over it.
       card.style.marginBottom = i == last - 1 ? "0" : `${-n - top}px`;
-      e.style.height = i == last - 1 ? `${top + n + gap + vis * 0.4}px` : phone ? `${Math.max(vis * 0.65, n + 16)}px` : "";
+      tall[i] = i == last - 1 ? top + n + gap : phone ? Math.max(vis * 0.65, n + 16) : vis;
       return top;
     });
-    const end = document.documentElement.scrollHeight - innerHeight;
-    // The camera flies across each border between two sections, so the cards swap right on it, both at rest.
-    const tall = (i: number) => (i == last - 1 ? vis * 0.7 : stops[i].e.offsetHeight),
-      half = (i: number) => 0.18 * Math.min(tall(i - 1), tall(i)),
-      hero = $("#top .slow"),
+    const hero = $("#top .slow"),
       hint = hero.getBoundingClientRect();
     hero.style.visibility = [...root.querySelectorAll("#top > div > *")].some((e) => {
       const r = e.getBoundingClientRect();
@@ -237,7 +265,6 @@ export function startTown(root: HTMLElement): Town {
     })
       ? "hidden"
       : "";
-    stops.forEach((s, i) => (s.s0 = i == last ? end : i < 2 ? s.e.offsetTop : s.e.offsetTop + half(i)));
     walls = [
       ...[...root.querySelectorAll("header > *")].map((e) => ({ e, fixed: true })),
       ...[...root.querySelectorAll("#top > div > *, #top .slow, #contact > div > *, .foot")].map((e) => ({ e, fixed: false })),
@@ -246,11 +273,10 @@ export function startTown(root: HTMLElement): Town {
         y = fixed ? 0 : scrollY;
       return { x0: r.left - 4, x1: r.right + 4, y0: r.top + y - 4, y1: r.bottom + y + 4, fixed };
     });
-    stops.forEach((s, i) => {
+    const shots = stops.map((s, i) => {
       const r = s.e.firstElementChild!.getBoundingClientRect(),
         n = r.height,
-        y = rest[i] || r.top + scrollY - s.s0;
-      s.s1 = i == last ? end : !i ? h * 0.1 : i == last - 1 ? s.e.offsetTop + vis * 0.4 : stops[i + 1].e.offsetTop - half(i + 1);
+        y = rest[i] || parseFloat(getComputedStyle(s.e).paddingTop);
       let area: number[];
       if (!i || i == last) {
         area = phone
@@ -268,113 +294,154 @@ export function startTown(root: HTMLElement): Town {
         area = [x0, Math.min(w - 12, 2 * mid - x0), h < 500 ? bar : 94, h * 0.93];
       }
       if (s.low) area[2] = mix(area[2], area[3], 0.42); // the field lies low in the picture, with the town behind it
-      s.v = fit(s, area);
       if (i == 1)
         wide = fit(
           { b: TOWN, d: phone ? [-1, 0.62, 0.42] : [-0.32, 0.62, 1] },
           phone ? [w * 0.04, w * 0.96, 84, area[3]] : [r.right + 16, w - 16, 84, h * 0.97],
         );
+      const v = fit(s, area);
+      return [...v.p.toArray(), ...v.t.toArray(), v.x, v.y, v.r];
     });
-    if (turned && turned != stops[0]) scrollTo({ top: target(turned), behavior: "instant" });
+    // How far the page scrolls from stop to stop. Long flights get more of it, so the speed stays even.
+    const gaps = stops
+        .slice(1)
+        .map((_, i) => (!i ? vis + tall[1] / 2 : i == last - 1 ? tall[i] + vis * 0.15 : (tall[i] + (i + 1 == last - 1 ? vis * 0.7 : tall[i + 1])) / 2)),
+      more = path.plan(shots, gaps);
+    let at = stops[0].e.offsetHeight;
+    stops.forEach((s, i) => {
+      if (!i) s.y = s.edge = 0;
+      else if (i < last) {
+        const a = i == 1 ? more[0] : more[i - 1] / 2,
+          b = i == last - 1 ? more[i] : more[i] / 2,
+          half = i == last - 1 ? vis * 0.35 : tall[i] / 2;
+        s.edge = at;
+        s.y = at + half + a;
+        const all = i == last - 1 ? tall[i] + half + a + b + vis * 0.15 : tall[i] + a + b;
+        s.e.style.height = `${Math.round(all)}px`;
+        at += Math.round(all);
+      }
+    });
+    leave = stops[last - 1].y + more[last - 1] + vis * 0.15;
+    stops[last].y = document.documentElement.scrollHeight - innerHeight;
+    stops[last].edge = (leave + stops[last].y) / 2;
+    const moved = path.lay(stops.map((s) => s.y));
+    if (before) scrollTo({ top: path.find(before), behavior: "instant" });
+    if (moved && !first) fly(0.35); // the stops changed under a camera that was already showing: glide over
   }
+  const pos = V(),
+    tgt = V(),
+    ptr = { x: 0, y: 0 },
+    look = { x: 0, y: 0 };
+  let first = true,
+    far = 0,
+    near = 30,
+    leave = 0, // where the last card starts to scroll away
+    sy = 0; // the page's position, smoothed: the only smoothing between the page and the camera
+  // at: camera x y z, what it looks at x y z, picture shift x y, distance
+  const at = new Float64Array(9),
+    goal = new Float64Array(9),
+    from = new Float64Array(9);
+  // A jump (a link, a building, the scroll bar) does not race along the path. The camera glides straight over to it.
+  let flight = 1,
+    long = 1,
+    haste = 1;
+  function fly(time: number) {
+    from.set(at);
+    flight = 0;
+    long = time;
+    haste = 1;
+    sy = scrollY;
+  }
+  // Any scrolling by hand hurries a glide along; the page itself already follows the hand.
+  for (const e of ["wheel", "touchmove", "keydown"]) addEventListener(e, () => (haste = 2.5), { signal, passive: true });
   const watch = new ResizeObserver(size);
   watch.observe($("main"));
   stops.forEach((s) => watch.observe(s.e.firstElementChild!));
   addEventListener("resize", size, { signal });
   size();
-  const pos = V(),
-    tgt = V(),
-    p0 = V(),
-    t0 = V(),
-    ptr = { x: 0, y: 0 };
-  let first = true,
-    ox = 0,
-    oy = 0,
-    far = 0,
-    near = 30,
-    lag = 0.15;
-  // Each value follows its goal like a weight on a spring: it starts gently as well as stopping gently.
-  const at = new Float64Array(9),
-    speed = new Float64Array(9);
-  function follow(goal: number[], dt: number) {
-    const k = 2 / lag,
-      x = k * dt,
-      e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-    goal.forEach((g, i) => {
-      const d = at[i] - g,
-        v = (speed[i] + k * d) * dt;
-      speed[i] = (speed[i] - k * v) * e;
-      at[i] = g + (d + v) * e;
-    });
+  let was = -1;
+  const shown: number[] = [];
+  function show(i: number, o: number) {
+    if (shown[i] === o) return;
+    shown[i] = o;
+    const { style } = stops[i].e.firstElementChild as HTMLElement;
+    style.opacity = String(o);
+    style.pointerEvents = o < 0.5 ? "none" : ""; // a card you cannot see must not catch clicks
   }
   function aim(dt: number) {
-    const c = scrollY;
-    let i = 0;
-    while (i < stops.length - 2 && c > stops[i + 1].s0) i++;
-    const A = stops[i],
-      Z = stops[i + 1],
-      a = A.v,
-      b = Z.v;
-    let f = Math.min(1, Math.max(0, (c - A.s1) / Math.max(1, Z.s0 - A.s1)));
-    // One card gives way to the next halfway through the flight. The first and last screens scroll in and out, so they fade slower.
-    const end = stops.length - 1,
-      out = !i ? 1 - sm(0.3, 0.7, f) : i == end - 1 ? 1 - sm(0.6, 0.95, f) : 1 - sm(0.36, 0.5, f),
-      into = !i ? sm(0.4, 0.75, f) : i == end - 1 ? sm(0.25, 0.6, f) : sm(0.5, 0.64, f);
-    stops.forEach((s, n) => {
-      const o = String(n == i ? (calm ? +(f <= 0.5) : out) : n == i + 1 ? (calm ? +(f > 0.5) : into) : 0),
-        style = (s.e.firstElementChild as HTMLElement).style;
-      if (style.opacity == o) return;
-      style.opacity = o;
-      style.pointerEvents = +o < 0.5 ? "none" : ""; // a card you cannot see must not catch clicks
-    });
-    f = calm ? +(f > 0.5) : sm(0, 1, f);
-    p0.lerpVectors(a.p, b.p, f);
-    t0.lerpVectors(a.t, b.t, f);
-    p0.y += Math.sin(f * Math.PI) * Math.min(5, a.p.distanceTo(b.p) * 0.16);
-    let x = mix(a.x, b.x, f),
-      y = mix(a.y, b.y, f),
-      r = mix(a.r, b.r, f);
+    const c = scrollY,
+      last = stops.length - 1,
+      end = stops[last].y,
+      fade = vis * 0.055;
+    // Cards change places right on the border between two sections, both at rest. The first and last screens scroll in
+    // and out, so they fade slower.
+    const now = here();
+    for (let i = Math.max(0, now - 2); i <= Math.min(last, now + 2); i++) {
+      const s = stops[i],
+        next = stops[i + 1];
+      let o: number;
+      if (calm) o = +(i == now);
+      else {
+        o = !i ? 1 : i == 1 ? sm(0.46, 0.78, c / s.edge) : i == last ? sm(0.25, 0.6, (c - leave) / (end - leave)) : sm(s.edge, s.edge + fade, c);
+        o *= !i
+          ? 1 - sm(0.4, 0.8, c / next.edge)
+          : i == last
+            ? 1
+            : i == last - 1
+              ? 1 - sm(0.6, 0.95, (c - leave) / (end - leave))
+              : 1 - sm(next.edge - fade, next.edge, c);
+      }
+      show(i, o);
+    }
+    if (now != was) for (let i = 0; i <= last; i++) if (Math.abs(i - now) > 2) show(i, 0);
+    was = now;
+
+    if (Math.abs(c - sy) > vis * 2.5 && !first && !calm) fly(0.7);
+    sy = first ? c : sy + (c - sy) * (1 - Math.exp(-18 * dt));
+    if (Math.abs(c - sy) < 0.05) sy = c;
+    path.pose(calm ? stops[now].y : sy, goal);
     far += ((rise > 0 ? 1 : 0) - far) * (calm ? 1 : 1 - Math.exp(-dt * 2.5));
     if (far > 0.001) {
-      p0.lerp(wide.p, far);
-      t0.lerp(wide.t, far);
-      x = mix(x, wide.x, far);
-      y = mix(y, wide.y, far);
-      r = mix(r, wide.r, far);
+      const v = wide;
+      for (let i = 0; i < 3; i++) {
+        goal[i] = mix(goal[i], v.p.getComponent(i), far);
+        goal[i + 3] = mix(goal[i + 3], v.t.getComponent(i), far);
+      }
+      goal[6] = mix(goal[6], v.x, far);
+      goal[7] = mix(goal[7], v.y, far);
+      goal[8] = mix(goal[8], v.r, far);
     }
-    const e = first || calm ? 1 : 0;
-    if (e) {
-      at.set([...p0.toArray(), ...t0.toArray(), x, y, r]);
-      speed.fill(0);
-    } else {
-      const lift = Math.min(8, Math.max(0, p0.distanceTo(pos) - 12) * 0.2); // a long flight goes over the roofs
-      follow([p0.x, p0.y + lift, p0.z, ...t0.toArray(), x, y, r], dt);
-      lag += (0.15 - lag) * (1 - Math.exp(-dt * 1.5));
-    }
+    if (first || calm) flight = 1;
+    if (flight < 1) {
+      flight = Math.min(1, flight + (dt / long) * haste);
+      const f = flight * flight * flight * (flight * (flight * 6 - 15) + 10),
+        up = Math.min(9, Math.max(0, Math.hypot(goal[0] - from[0], goal[1] - from[1], goal[2] - from[2]) - 12) * 0.2); // over the roofs
+      for (let i = 0; i < 9; i++) at[i] = mix(from[i], goal[i], f);
+      at[1] += up * Math.sin(f * Math.PI);
+    } else at.set(goal);
+    const snap = first;
+    first = false;
     pos.fromArray(at);
     tgt.fromArray(at, 3);
-    [ox, oy, near] = at.subarray(6);
-    first = false;
+    near = at[8];
     cam.position.copy(pos);
     if (!calm) {
-      cam.position.x += ptr.x * 0.8;
-      cam.position.y -= ptr.y * 0.5;
+      const k = 1 - Math.exp(-dt * 7);
+      look.x += (ptr.x - look.x) * k;
+      look.y += (ptr.y - look.y) * k;
+      cam.position.x += look.x * 0.8;
+      cam.position.y -= look.y * 0.5;
     }
     cam.lookAt(tgt);
-    cam.setViewOffset(w, h, -ox, -oy, w, h);
-    skyNow += (skyAim - skyNow) * (e == 1 ? 1 : 1 - Math.exp(-dt * 1.6));
-    setDay(skyNow);
+    cam.setViewOffset(w, h, -at[6], -at[7], w, h);
+    if (skyNow != skyAim || snap) {
+      skyNow = snap || Math.abs(skyAim - skyNow) < 0.002 ? skyAim : skyNow + (skyAim - skyNow) * (1 - Math.exp(-dt * 2.2));
+      const turn = Math.abs(skyAim - sunAt);
+      if (snap || turn <= 0.06 || Math.abs(skyAim - skyNow) < turn * 0.55) if (sunAt != skyAim) moveSun(skyAim);
+      setDay(skyNow);
+    }
     fog.near = Math.max(40, near - 2);
     fog.far = Math.max(125, near + 80);
-    // Shadows cover only what the camera is near, so close stops get sharper ones.
-    const k = Math.round(mix(24, 48, sm(24, 60, near))),
-      sc = sun.shadow.camera;
-    if (k != sc.right) {
-      Object.assign(sc, { left: -k, right: k, top: k * 0.8, bottom: -k * 0.8 });
-      sc.updateProjectionMatrix();
-    }
-    sun.target.position.set(tgt.x, 0, tgt.z);
-    sun.position.add(sun.target.position);
   }
 
   // --- flood toy ------------------------------------------------------------
@@ -429,10 +496,15 @@ export function startTown(root: HTMLElement): Town {
         return { e, half: 0, high: s == "work" ? 36 : 26, p: V(b.position.x, b.position.y, b.position.z + q + (d < 0 ? 0.3 : 0.2)) };
       }),
     tp = V();
+  const board = $("#names");
+  let seen = -1;
   function label() {
-    const o = Math.max(far, 1 - sm(0, h * 0.22, scrollY), sm(stops.at(-2)!.s1, stops.at(-1)!.s0, scrollY) ** 3);
-    $("#names").style.opacity = String(o);
-    $("#names").style.visibility = o < 0.02 ? "hidden" : "";
+    const o = Math.max(far, 1 - sm(0, h * 0.22, scrollY), sm(leave, stops.at(-1)!.y, scrollY) ** 3);
+    if (o != seen) {
+      seen = o;
+      board.style.opacity = String(o);
+      board.style.visibility = o < 0.02 ? "hidden" : "";
+    }
     if (o < 0.02) return;
     const used: number[][] = [];
     for (const tag of tags) {
@@ -462,32 +534,40 @@ export function startTown(root: HTMLElement): Town {
     mp = new T.Vector2(),
     tip = $("#tip");
   let hov: string | null = null;
-  const hit = (e: MouseEvent) => {
+  const hit = (e: { clientX: number; clientY: number }) => {
     mp.set((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2);
     ray.setFromCamera(mp, cam);
     const r = ray.intersectObjects(Object.values(B), true)[0];
     return r?.object.userData.slug as string | undefined;
   };
+  // Looking up what is under the pointer is slow, so it happens once per frame at most, and not while the page moves.
+  let mouse = null as { clientX: number; clientY: number } | null;
   $("#c").addEventListener(
     "pointermove",
     (e) => {
       if (e.pointerType == "touch") return;
       ptr.x = e.clientX / w - 0.5;
       ptr.y = e.clientY / h - 0.5;
-      hov = hit(e) || null;
-      $("#c").style.cursor = hov ? "pointer" : "";
-      tip.style.opacity = hov ? "1" : "0";
-      if (hov) {
-        tip.textContent = names[hov] || (hov == "work" ? "Experience" : "Awards");
-        tip.style.transform = `translate(${Math.min(e.clientX + 16, w - 190)}px,${e.clientY + 14}px)`;
-      }
+      mouse = { clientX: e.clientX, clientY: e.clientY };
     },
     { signal },
   );
+  function hover() {
+    if (!mouse || sy != scrollY || flight < 1) return;
+    const e = mouse;
+    mouse = null;
+    hov = hit(e) || null;
+    $("#c").style.cursor = hov ? "pointer" : "";
+    tip.style.opacity = hov ? "1" : "0";
+    if (hov) {
+      tip.textContent = names[hov] || (hov == "work" ? "Experience" : "Awards");
+      tip.style.transform = `translate(${Math.min(e.clientX + 16, w - 190)}px,${e.clientY + 14}px)`;
+    }
+  }
   $("#c").addEventListener(
     "pointerleave",
     () => {
-      hov = null;
+      hov = mouse = null;
       tip.style.opacity = "0";
     },
     { signal },
@@ -497,8 +577,8 @@ export function startTown(root: HTMLElement): Town {
     const s = stops.find((s) => s.e.id == id);
     if (!s) return;
     scrollTo({ top: target(s), behavior: "instant" });
-    if (quick) first = true;
-    else lag = 0.3;
+    if (quick || calm) first = true;
+    else if (ready) fly(0.75);
     s.e.tabIndex = -1;
     s.e.focus({ preventScroll: true });
   };
@@ -547,33 +627,40 @@ export function startTown(root: HTMLElement): Town {
   const clock = new T.Clock();
   let t = 0;
   let n = 0,
-    slow = 0;
+    slow = 0,
+    calmFor = 0,
+    late = 0,
+    stale = false, // the shadows need drawing again
+    spare = 1; // the one change of sharpness a visit may have, if the computer turns out slower than it looked
   function frame() {
     const raw = clock.getDelta(),
       dt = Math.min(0.05, raw);
-    // Slow machine: draw fewer pixels, one step at a time, until it keeps up.
+    calmFor = sy == scrollY && flight == 1 ? calmFor + raw : 0;
     if (raw < 0.2) {
       slow += raw;
-      if (++n % 30 == 0) {
-        // Over 19 ms means some frames come late, which shows as stutter. The first second is loading, so it does not count.
-        const least = slow / 30 > 0.024 ? 1 : 1.25;
-        if (n > 60 && slow / 30 > 0.019 && ratio > least) {
-          ratio = Math.max(least, ratio - 0.25);
-          R.setPixelRatio(ratio);
-        }
+      if (++n % 90 == 0) {
+        if (slow / 90 > 0.021 && ratio > 1) late++;
+        else late = 0;
         slow = 0;
       }
     }
-    R.shadowMap.needsUpdate = n % (small ? 4 : ratio > 1 ? 2 : 3) == 0;
+    if (stale && calmFor > 0.3) {
+      stale = false;
+      R.shadowMap.needsUpdate = true;
+    }
+    if (late > 1 && spare && calmFor > 1) {
+      spare = late = 0;
+      sharp(ratio > 1.25 ? 1.25 : 1);
+    }
     if (!calm) t += dt;
     aim(dt);
-    if (rise && scrollY > stops[1].s1 + (stops[2].s0 - stops[1].s1) / 2) {
+    if (rise && scrollY > stops[2].edge) {
       rise = 0;
       rangeEl.value = "0";
     }
     level += (LOW + rise * HIGH - level) * (1 - Math.exp(-dt * 3));
     water.position.y = level;
-    wu.t.value = t;
+    wu.t.value = tools.time.value = t;
     if (rise) tell();
     else if (said && level < LOW + 0.02) {
       $("#risk").innerHTML = START;
@@ -602,8 +689,7 @@ export function startTown(root: HTMLElement): Town {
     heart.scale.setScalar(1 + 0.12 * bp);
     heart.rotation.y = Math.sin(t * 0.8) * 0.5;
     eye.rotation.set(0.5, -0.3 + Math.sin(t * 0.7) * 0.55, 0);
-    const now = new Date(Date.now() + 5 * 36e5),
-      H = now.getUTCHours() + now.getUTCMinutes() / 60;
+    const H = (Date.now() / 36e5 + 5) % 24; // Islamabad time
     hh.rotation.z = (-H / 12) * 6.283;
     mm.rotation.z = -(H % 1) * 6.283;
     coin.rotation.y = Math.sin(t * 0.7) * 0.7;
@@ -624,45 +710,174 @@ export function startTown(root: HTMLElement): Town {
       if (Math.abs(f.x) > 38) f.x = -38 * Math.sign(f.s);
       const z = river(f.x) + f.side + f.j,
         y = 0.13;
+      fo.rotation.y = f.s > 0 ? Math.PI / 2 : -Math.PI / 2;
       fo.position.set(f.x, y + Math.abs(Math.sin(t * 6 + i)) * 0.03, z);
       fo.scale.setScalar(1 - sm(-0.25, 0.05, level - y));
       fo.updateMatrix();
       fm.setMatrixAt(i, fo.matrix);
+      fh.setMatrixAt(i, fo.matrix);
+      fo.position.y = 0.15;
+      fo.scale.multiplyScalar(0.62);
+      fo.updateMatrix();
+      under.setMatrixAt(i, fo.matrix);
     });
-    fm.instanceMatrix.needsUpdate = true;
+    fm.instanceMatrix.needsUpdate = fh.instanceMatrix.needsUpdate = true;
     const tx = ((t * 2.4 + 58) % 84) - 42;
     const tz = river(tx) + 6.35;
     lorry.position.set(tx, 0.09, tz);
     lorry.scale.setScalar(Math.max(0.001, 1 - sm(-0.2, 0.1, level - lorry.position.y)));
     lorry.rotation.y = -Math.atan(river(tx + 0.5) * 2 - river(tx) * 2);
+    fo.position.set(tx, 0.1, tz);
+    fo.rotation.y = lorry.rotation.y;
+    fo.scale.set(3.3 * lorry.scale.x, 1, 1.7 * lorry.scale.x);
+    fo.updateMatrix();
+    fo.rotation.y = 0;
+    under.setMatrixAt(folk.length, fo.matrix);
+    under.instanceMatrix.needsUpdate = true;
+    // The flock rounds the town once in about a minute and a half; each bird keeps its own place in it.
+    flock.forEach((b, i) => {
+      const a = t * 0.07 + b.a + 0.06 * Math.sin(t * 0.4 + i);
+      fo.position.set(6 + Math.cos(a) * (27 + b.r), 15 + b.y + Math.sin(t * 0.6 + i * 1.3) * 0.5, -9 + Math.sin(a) * (15 + b.r * 0.6));
+      fo.rotation.y = Math.atan2(-Math.sin(a) * 27, Math.cos(a) * 15);
+      fo.scale.setScalar(b.k * (1 - lit * 0.999));
+      fo.updateMatrix();
+      b.q.setMatrixAt(i, fo.matrix);
+    });
+    fo.rotation.y = 0;
+    flock[0].q.instanceMatrix.needsUpdate = true;
     const bx = ((t * 0.9 + 40) % 90) - 45;
     boat.position.set(bx, level + Math.sin(t * 2) * 0.06, river(bx));
     boat.rotation.set(Math.sin(t * 1.3) * 0.06, 0.2, Math.sin(t * 1.7) * 0.07);
     R.render(S, cam);
     label();
+    hover();
   }
 
   document.addEventListener(
     "visibilitychange",
     () => {
       clock.getDelta();
-      R.setAnimationLoop(document.hidden ? null : frame);
+      if (ready) R.setAnimationLoop(document.hidden ? null : frame);
     },
     { signal },
   );
-  R.setAnimationLoop(frame);
-  root.dataset.ready = "";
+  function sharp(r: number) {
+    if (r != R.getPixelRatio()) R.setPixelRatio((ratio = r));
+    try {
+      localStorage.setItem(MEMO, `${r} ${w}x${h}`);
+    } catch {
+      /* storage is blocked: it is measured again next time */
+    }
+  }
+  const gl = R.getContext() as WebGL2RenderingContext;
+  /* Waits until the graphics chip has finished, without holding up the page. */
+  const drawn = () =>
+    new Promise<void>((go) => {
+      if (!gl.fenceSync) return void setTimeout(go, 30);
+      const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!,
+        t0 = performance.now();
+      gl.flush();
+      const look = () => {
+        if (gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED && performance.now() - t0 < 2000) return void setTimeout(look, 1);
+        gl.deleteSync(f);
+        go();
+      };
+      look();
+    });
+  /* The browser finishes a shader the first time it is drawn. Doing that here, one at a time and out of sight, keeps the first scroll smooth. */
+  async function warm(top: T.Object3D) {
+    const kinds = new Map<string, T.Object3D[]>();
+    top.traverse((o) => {
+      const m = (o as T.Mesh).material as T.Material | undefined;
+      if (!m) return;
+      const k = `${m.type} ${(m as T.MeshBasicMaterial).map ? 1 : 0} ${m.side} ${m.transparent} ${(m as T.MeshBasicMaterial).vertexColors} ${(o as T.InstancedMesh).isInstancedMesh} ${!!(o as T.InstancedMesh).instanceColor} ${o.receiveShadow} ${m.customProgramCacheKey()}`;
+      kinds.set(k, [...(kinds.get(k) || []), o]);
+      o.layers.set(1);
+    });
+    const draw = (list: T.Object3D[]) => {
+      const seen = list.map((o) => o.frustumCulled);
+      list.forEach((o) => ((o.frustumCulled = false), o.layers.set(0)));
+      R.render(S, cam);
+      list.forEach((o, i) => ((o.frustumCulled = seen[i]), o.layers.set(1)));
+      return drawn();
+    };
+    for (const list of kinds.values()) {
+      if (off.signal.aborted) return;
+      for (const v of Object.values((list[0] as T.Mesh).material)) if (v instanceof T.Texture) R.initTexture(v);
+      await draw([list[0]]);
+    }
+    // Then everything once, also what is off screen now, so nothing has to be sent to the graphics chip while you scroll.
+    const all = [...kinds.values()].flat();
+    for (let i = 0; i < all.length; i += 6) await draw(all.slice(i, i + 6));
+    top.traverse((o) => o.layers.set(0));
+  }
+  /* Everything slow happens here, before the town shows: shaders, pictures, shadows, and how sharp this computer can draw. */
+  async function settle() {
+    clock.getDelta();
+    first = true;
+    skyNow = skyAim;
+    aim(0);
+    S.updateMatrixWorld();
+    R.shadowMap.needsUpdate = false;
+    await R.compileAsync(S, cam);
+    await warm(S);
+    for (const m of boards) {
+      R.initTexture(m.map!);
+      await rest();
+    }
+    let memo: string[] = [];
+    try {
+      memo = (localStorage.getItem(MEMO) || "").split(" ");
+    } catch {
+      /* storage is blocked */
+    }
+    const info = gl.getExtension("WEBGL_debug_renderer_info"),
+      name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    // Graphics built into the processor start lower; 1.5 is the most for any screen.
+    ratio = Math.min(devicePixelRatio, !small && /intel|swiftshader|llvmpipe/i.test(name) ? 1.25 : 1.5);
+    const known = memo[1] == `${w}x${h}` && +memo[0] >= 1;
+    if (known) ratio = Math.min(ratio, +memo[0]);
+    if (ratio != R.getPixelRatio()) R.setPixelRatio(ratio);
+    await rest();
+    R.shadowMap.needsUpdate = true;
+    frame();
+    await drawn();
+    if (known || off.signal.aborted) return;
+    // Three pictures in a row, timed: a chip that idles in between looks slower than it is.
+    let best = 99;
+    for (let i = 0; i < 4; i++) {
+      const t0 = performance.now();
+      for (let j = 0; j < 3; j++) R.render(S, cam);
+      await drawn();
+      best = Math.min(best, (performance.now() - t0) / 3);
+    }
+    sharp(ratio > 1 && best > 15 ? 1 : ratio);
+  }
+  let ready = false;
 
   return {
     go,
     plant(days) {
-      if (!planted && days.length) {
-        planted = true;
-        makeField(S, tools, days);
-      }
+      if (planted || !days.length) return;
+      planted = true;
+      const field = makeField(tools, days);
+      if (!ready) return void S.add(field);
+      // The days can arrive while you are already scrolling. Get the field ready out of sight, and redraw the shadows when it is quiet.
+      R.compileAsync(field, cam, S).then(() => {
+        S.add(field);
+        stale = true;
+      });
     },
     light(u) {
       skyAim = u;
+    },
+    async show() {
+      await settle();
+      if (off.signal.aborted) return;
+      ready = true;
+      clock.getDelta();
+      if (!document.hidden) R.setAnimationLoop(frame);
+      root.dataset.ready = "";
     },
     stop() {
       off.abort();

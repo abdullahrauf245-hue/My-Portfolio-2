@@ -82,6 +82,7 @@ artifacts/portfolio/
 │       ├── pages.css       styles for the project pages and not found
 │       └── 3d/
 │           ├── scene.ts      camera, scrolling, light and the river
+│           ├── path.ts       the one smooth line the camera follows, and how long each section is
 │           ├── buildings.ts  one building per project
 │           ├── scenery.ts    ground, sky, trees and the field
 │           ├── land.ts       shape of the ground and where buildings stand

@@ -98,12 +98,15 @@ export function Town({ section }: { section?: string }) {
     const id = ALIAS[hash] ?? hash;
     // The signs are drawn on canvases, so the font has to be there first.
     const font = Promise.race([document.fonts.load('800 40px "Gabarito Variable"'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
-    Promise.all([import("./3d/scene"), font]).then(([{ startTown }]) => {
+    Promise.all([import("./3d/scene"), font]).then(async ([{ startTown }]) => {
       if (gone || !root.current) return;
-      town.current = startTown(root.current);
-      town.current.light(latest.current.light);
-      if (latest.current.days) town.current.plant(latest.current.days);
-      if (id) town.current.go(id, true);
+      const made = await startTown(root.current);
+      if (gone) return made.stop();
+      town.current = made;
+      made.light(latest.current.light);
+      if (latest.current.days) made.plant(latest.current.days);
+      if (id) made.go(id, true);
+      await made.show();
     }).catch(() => {
       // No WebGL, or the 3D code did not load: the same words on a plain page.
       if (gone) return;
@@ -183,7 +186,7 @@ export function Town({ section }: { section?: string }) {
           <div className="card">
             <div className="in">
               <h2>What the town is built with</h2>
-              <ul className="tools">{TOOLS.map((t) => <li key={t.name}><img src={`/icons/${t.icon}.svg`} alt="" width={26} height={26} loading="lazy" />{t.name}</li>)}</ul>
+              <ul className="tools">{TOOLS.map((t) => <li key={t.name}><img src={`/icons/${t.icon}.webp`} alt="" width={26} height={26} loading="lazy" />{t.name}</li>)}</ul>
             </div>
           </div>
         </section>
