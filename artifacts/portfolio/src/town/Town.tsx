@@ -96,9 +96,11 @@ export function Town({ section }: { section?: string }) {
     loadContributions().then((d) => { if (!gone) setDays(d); }, () => {});
     const hash = decodeURIComponent(location.hash.slice(1)) || section || "";
     const id = ALIAS[hash] ?? hash;
+    // One lost download should not cost the visitor the whole town, so it is tried once more.
+    const scene = import("./3d/scene").catch(() => new Promise((r) => setTimeout(r, 800)).then(() => import("./3d/scene")));
     // The signs are drawn on canvases, so the font has to be there first.
     const font = Promise.race([document.fonts.load('800 40px "Gabarito Variable"'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
-    Promise.all([import("./3d/scene"), font]).then(async ([{ startTown }]) => {
+    Promise.all([scene, font]).then(async ([{ startTown }]) => {
       if (gone || !root.current) return;
       const made = await startTown(root.current);
       if (gone) return made.stop();
